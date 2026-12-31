@@ -192,3 +192,7 @@ Open Card play → Declarer play. Choose New deal for a fresh 3NT, four hearts o
 West leads before dummy appears. Play North and South through 13 tricks. Cards that cannot be played are disabled. Each completed trick stays visible until Next trick. Replay preserves the deal, vulnerability and opening lead. North–South receives the raw duplicate score.
 
 The defenders lead using the opening-lead agreements where available, otherwise from length, then try to win cheaply unless partner is winning. They only use their own cards and public play. These are simple practice opponents. There is no claim of optimal defence or guaranteed makeability.
+
+## Hand review
+
+After trick 13, open Review all 13 tricks. The score breakdown uses the same duplicate result as the table. Each trick shows the four cards in order and its winner. Highlights cover ruffs and selected fourth-seat decisions. The reviewer reconstructs the acting hand at that point from the completed play record, restricts alternatives to legal cards and checks whether a cheaper card could have won immediately. It does not estimate how an alternative would affect future tricks. A duck or unblock may be intentional. Review stays in memory and resets with the board.
