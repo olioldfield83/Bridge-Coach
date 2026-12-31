@@ -1,0 +1,33 @@
+# Bridge Coach for iPhone and iPad
+
+This is the first offline build. The SwiftUI app links the local BridgeCore package. There are three fixed, original practice questions, one each for opening bids, opening leads and declarer play. Each answer gives written feedback. Only the appearance preference survives relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
+
+## Run in Xcode
+
+1. On your Mac, use Xcode 16 or later with an iOS simulator runtime installed. Check out the branch containing this folder.
+2. Open `ios/BridgeCoach.xcodeproj` in Finder. Select the **BridgeCoach** scheme in Xcode.
+3. Pick an iPhone simulator running iOS 17 or later, then press **⌘R**. No signing team is needed for a simulator.
+4. Select a topic, choose an answer and tap **Try again**. Use Back to change topics.
+5. Repeat with an iPad simulator. In landscape, change topics in the sidebar. If the sidebar is hidden, use the sidebar button.
+6. For a physical device, select the BridgeCoach target in Signing & Capabilities and choose your development team. The bundle ID is provisional. Confirm it is available before distribution.
+
+## Verify
+
+Run these commands from the repository root on a Mac with Xcode selected.
+
+```sh
+swift test --package-path ios/BridgeCore
+xcodebuild -project ios/BridgeCoach.xcodeproj -scheme BridgeCoach \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+The package tests run separately from the app scheme. They check topic coverage, the answer key, holdings, explanations and retry behaviour. CI runs both commands. It does not boot a simulator.
+
+For manual checks, use Airplane Mode on a device, retry each question, switch topics and check that feedback resets. In Settings try System, Light and Dark. Check large text, VoiceOver suit and rank announcements, rotation and compact iPad windows. The answer key is 1NT, king of spades and queen of hearts.
+
+## Roadmap
+
+Next, build typed cards, dealing and evaluation before replacing the sample questions with generated drills. Full games, history, StoreKit, artwork and distribution setup are later work.
+
+Later enhancement — let the learner select a photo of a hand, recognise cards on device, correct the detected cards, confirm seat and auction, then request advice from the same offline rules. This build requests no camera or photo permissions.

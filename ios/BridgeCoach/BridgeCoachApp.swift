@@ -1,0 +1,186 @@
+import SwiftUI
+import BridgeCore
+
+@main
+struct BridgeCoachApp: App {
+    @AppStorage("appearance") private var appearance = "System"
+
+    var body: some Scene {
+        WindowGroup {
+            HomeView()
+                .preferredColorScheme(appearance == "Light" ? .light : appearance == "Dark" ? .dark : nil)
+        }
+    }
+}
+
+private struct HomeView: View {
+    @State private var selection: Lesson.Topic?
+    @State private var settings = false
+    @AppStorage("appearance") private var appearance = "System"
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selection) {
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("BRITISH ACOL").font(.caption.bold()).tracking(2)
+                        Text("Three decisions at the bridge table")
+                            .font(.system(.title, design: .serif, weight: .bold))
+                        Text("Try a short exercise in each topic.").font(.subheadline)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.vertical, 12)
+                    .listRowBackground(felt)
+                }
+                Section("Practise") {
+                    ForEach(Lesson.samples) { lesson in
+                        NavigationLink(value: lesson.topic) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(lesson.topic.rawValue).font(.headline)
+                                Text(lesson.title).font(.subheadline).foregroundStyle(.secondary)
+                            }.padding(.vertical, 6)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Bridge Coach")
+            .toolbar {
+                Button("Settings", systemImage: "gearshape") { settings = true }
+            }
+        } detail: {
+            if let lesson = Lesson.samples.first(where: { $0.topic == selection }) {
+                ExerciseView(lesson: lesson).id(lesson.id)
+            } else {
+                ContentUnavailableView("Choose an exercise", systemImage: "suit.spade.fill",
+                                       description: Text("Select a topic in the sidebar to begin."))
+            }
+        }
+        .sheet(isPresented: $settings) {
+            NavigationStack {
+                Form {
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
+                    }
+                    Section("Practice agreements") {
+                        Text("British Acol • Four-card majors • 12–14 no trump")
+                    }
+                }
+                .navigationTitle("Settings")
+                .toolbar { Button("Done") { settings = false } }
+            }
+        }
+    }
+}
+
+private let felt = Color(red: 0.025, green: 0.26, blue: 0.21)
+
+private struct ExerciseView: View {
+    @State private var attempt: Attempt
+    @AccessibilityFocusState private var readingFeedback: Bool
+
+    init(lesson: Lesson) {
+        _attempt = State(initialValue: Attempt(lesson))
+    }
+
+    private var lesson: Lesson { attempt.lesson }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(lesson.title).font(.system(.title, design: .serif, weight: .bold))
+                    Text(lesson.situation)
+                    HoldingView(lesson: lesson)
+                    Text(lesson.question).font(.headline)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 88))]) {
+                        ForEach(lesson.choices.indices, id: \.self) { index in
+                            let choice = lesson.choices[index]
+                            Button {
+                                attempt.select(index)
+                            } label: {
+                                Text(choice.text)
+                                    .font(.title3.bold())
+                                    .frame(maxWidth: .infinity, minHeight: 48)
+                                    .foregroundStyle(choice.text.contains("♥") ? Color.red : Color.primary)
+                                    .background(.background, in: RoundedRectangle(cornerRadius: 10))
+                                    .overlay(RoundedRectangle(cornerRadius: 10)
+                                        .stroke(attempt.answer?.text == choice.text ? Color.accentColor : .secondary,
+                                                lineWidth: attempt.answer?.text == choice.text ? 3 : 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(spoken(choice.text))
+                            .disabled(attempt.answer != nil)
+                        }
+                    }
+                    if let answer = attempt.answer,
+                       let best = lesson.choices.first(where: { $0.recommended }) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(answer.recommended ? "Well played" : "Review your choice")
+                                .font(.title2.bold()).accessibilityFocused($readingFeedback)
+                            Text("You chose " + spoken(answer.text) + ".")
+                            Text(answer.explanation)
+                            if !answer.recommended {
+                                Text("Recommended · " + spoken(best.text)).font(.headline)
+                                Text(best.explanation)
+                            }
+                            Button("Try again") {
+                                attempt = Attempt(lesson)
+                                scroll.scrollTo("start", anchor: .top)
+                            }.buttonStyle(.borderedProminent)
+                        }
+                        .padding().frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .id("feedback")
+                        .onAppear {
+                            scroll.scrollTo("feedback", anchor: .top)
+                            readingFeedback = true
+                        }
+                    }
+                }
+                .padding().frame(maxWidth: 620).id("start")
+            }
+        }
+        .navigationTitle(lesson.topic.rawValue)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func spoken(_ choice: String) -> String {
+        switch choice {
+        case "1♠": return "one spade"
+        case "1NT": return "one no trump"
+        case "Pass": return "pass"
+        default:
+            return rankName(String(choice.prefix(1))) + (choice.hasSuffix("♥") ? " of hearts" : " of spades")
+        }
+    }
+}
+
+private func rankName(_ rank: String) -> String {
+    ["A": "ace", "K": "king", "Q": "queen", "J": "jack", "T": "ten"][rank] ?? rank
+}
+
+private struct HoldingView: View {
+    let lesson: Lesson
+    private let symbols = ["♠", "♥", "♦", "♣"]
+    private let suits = ["Spades", "Hearts", "Diamonds", "Clubs"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(lesson.topic == .lead ? "West · Your hand" : "South · Starting hand")
+                .font(.subheadline.bold()).foregroundStyle(.white)
+            ForEach(lesson.holding.indices, id: \.self) { i in
+                let ranks = lesson.holding[i].map { String($0) }
+                HStack(alignment: .firstTextBaseline) {
+                    Text(symbols[i]).foregroundStyle(i == 1 || i == 2 ? Color(red: 0.75, green: 0.04, blue: 0.14) : .black)
+                    Text(ranks.map { $0 == "T" ? "10" : $0 }.joined(separator: "  "))
+                        .foregroundStyle(.black)
+                }
+                .font(.system(.title2, design: .serif, weight: .semibold))
+                .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(red: 1, green: 0.99, blue: 0.94), in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(suits[i] + ", " + ranks.map(rankName).joined(separator: ", "))
+            }
+        }.padding().background(felt, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
