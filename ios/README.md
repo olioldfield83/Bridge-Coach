@@ -138,3 +138,15 @@ The natural bidding baseline draws on section C of [Standard English Modern Acol
 - After partner overcalls, raise with three trumps and 6–9 points. With support and 10–12, bid the opening suit to invite game. With a guard and no fit, a balanced 9–12 can bid 1NT.
 
 The drill skips unsupported decisions and leaves doubles for a separate lesson. At the bidding milestone after PR #16, include all three competitive positions, vulnerability announcements and retry with the same auction and vulnerability.
+
+## Takeout doubles
+
+East opens one of a suit and South decides whether to double, overcall or pass. Alternatively West opens, North qualifies for a double and East is assumed to pass. South sees only the auction, vulnerability and their own hand. The generator samples more West openings and reduces the frequency of direct passes and overcalls. All generation and feedback stay on device.
+
+The teaching baseline is section C.3 of [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf). Examples and explanations are original. The drill uses these simplified agreements.
+
+- Start with 12 high card points, at most two cards in the opening suit and at least three in each other suit. Compare this with the natural overcalls from competitive practice. Selected strong hands double first with a plan to show a long suit or 19–21 balanced later.
+- After a pass, choose an unbid suit cheaply with 0–8 or jump one level with 9–12. Prefer a major at equal length. With balanced shape, a guard and no unbid four-card major, practise 1NT with 6–9, 2NT with 10–12 and 3NT with 13–15. With 11+ and no clear choice, practise a forcing cue bid.
+- The generator skips many borderline hands. It does not teach penalty conversions, balancing doubles, negative doubles, intervening bids after a double or the actual rebid.
+
+At the bidding milestone after PR #16, check the spoken label for X, zero-point responses, jump levels, feedback on passing and retry in both positions.
