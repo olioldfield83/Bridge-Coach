@@ -28,7 +28,7 @@ For manual checks, use Airplane Mode on a device, retry each question, switch to
 
 ## Roadmap
 
-The next step is duplicate scoring. Full games, history, StoreKit, artwork and distribution setup are later work.
+BridgeCore supports duplicate scoring. Full games, history, StoreKit, artwork and distribution setup are later work.
 
 Later enhancement — let the learner select a photo of a hand, recognise cards on device, correct the detected cards, confirm seat and auction, then request advice from the same offline rules. This build requests no camera or photo permissions.
 
@@ -60,3 +60,13 @@ The package tests cover opening leads, following suit, discards, ruffs, overruff
 - Reassess rights, data flows, retention, UK data protection and storage rules before adding a solver, purchases, progress storage, photo recognition or third-party SDKs. Review any new licence obligations before linking or distributing code.
 
 Reference links for review include [Apple privacy requirements](https://developer.apple.com/app-store/review/guidelines/#privacy), [required reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api), [UK copyright](https://www.gov.uk/copyright) and [UK trade marks](https://www.gov.uk/search-for-trademark).
+
+## Score a duplicate board
+
+Call `board.score(level:vulnerability:doubling:)` after the final trick. The board supplies the declarer, trump suit and tricks won. For standalone exercises use `DuplicateScore.calculate` with the total number of tricks won (0–13). Use `DuplicateScore.passedOut` for an auction with four initial passes.
+
+The result exposes signed raw scores for declarer, North–South and East–West. The penalty is a positive amount deducted from declarer’s score. Matchpoints and IMPs require comparisons and are outside this calculation. The scoring API has no storage, network calls or changes to the app screens.
+
+For example, with neither side vulnerable, South taking nine tricks in 2NT earns 70 contract points, 30 for the overtrick and 50 for a part-score. In 3NT the same nine tricks earn 100 contract points and a 300 game bonus. The additional trick only counts towards game when bid.
+
+The calculations follow [WBF Law 77](https://www.worldbridge.org/wp-content/uploads/2016/12/2017LawsofDuplicateBridge-paginated.pdf#page=58). The implementation, test scenarios and explanation are original. Run the BridgeCore tests above to check scoring and integration with completed boards.
