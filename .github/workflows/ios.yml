@@ -1,27 +1,58 @@
 name: Bridge Coach iOS
+
 on:
   pull_request:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths:
+      - 'ios/**'
+      - '!ios/**/*.md'
+      - '!ios/Research/**'
+      - '.github/workflows/ios.yml'
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths:
+      - 'ios/**'
+      - '!ios/**/*.md'
+      - '!ios/Research/**'
+      - '.github/workflows/ios.yml'
   workflow_dispatch:
+    inputs:
+      arm:
+        description: Use an Apple silicon runner instead of Intel
+        type: boolean
+        default: false
+      release:
+        description: Also test on macOS and build an unsigned Release for iOS devices
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: bridge-ios-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   native:
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: ${{ inputs.arm && 'macos-15' || 'macos-15-intel' }}
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Show toolchain
         run: xcodebuild -version && swift --version
-      - name: Test the offline exercises
-        run: swift test --package-path ios/BridgeCore
       - name: Build the universal simulator app
         run: |
           xcodebuild -project ios/BridgeCoach.xcodeproj -scheme BridgeCoach \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath "$RUNNER_TEMP/BridgeCoach" CODE_SIGNING_ALLOWED=NO build
+          plutil -lint "$RUNNER_TEMP/BridgeCoach/Build/Products/Debug-iphonesimulator/BridgeCoach.app/PrivacyInfo.xcprivacy"
+      - name: Test BridgeCore on macOS and validate an unsigned device build
+        if: inputs.release
+        run: |
+          swift test --package-path ios/BridgeCore
+          xcodebuild -project ios/BridgeCoach.xcodeproj -scheme BridgeCoach \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/BridgeCoach" CODE_SIGNING_ALLOWED=NO build
+          plutil -lint "$RUNNER_TEMP/BridgeCoach/Build/Products/Release-iphoneos/BridgeCoach.app/PrivacyInfo.xcprivacy"
