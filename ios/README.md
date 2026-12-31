@@ -28,7 +28,7 @@ For manual checks, use Airplane Mode on a device, retry each question, switch to
 
 ## Roadmap
 
-Next, build hand evaluation before replacing the sample questions with generated drills. Full games, history, StoreKit, artwork and distribution setup are later work.
+The next step is legal card play and trick evaluation. Full games, history, StoreKit, artwork and distribution setup are later work.
 
 Later enhancement — let the learner select a photo of a hand, recognise cards on device, correct the detected cards, confirm seat and auction, then request advice from the same offline rules. This build requests no camera or photo permissions.
 
@@ -37,3 +37,11 @@ Later enhancement — let the learner select a photo of a hand, recognise cards 
 From Home, open **Deal a hand**. The first board starts with North dealing and South selected. Switch through all four seats, then return to South to confirm the same cards remain. Each hand has 13 cards, sorted high to low within each suit. A dash means a void. Tap **New deal** to shuffle all 52 cards, rotate the dealer clockwise and keep the selected seat. Closing this screen discards the board.
 
 The explorer is separate from the three fixed questions. It does not yet grade random hands. The package tests cover deck completeness, invalid hands, clockwise distribution, repeatable shuffle inputs and 1,000 shuffled boards.
+
+## Check your count
+
+Open **Deal a hand** and count the honours before tapping **Check my count**. Compare each suit with the breakdown. Switch seats or tap **New deal** to hide the answer. Check all four seats of one board to verify the total is 40 HCP. Repeat with large accessibility text and VoiceOver.
+
+BridgeCore keeps suit lengths in spade, heart, diamond, club order and reports shape longest first. The Rule of 20 is a guideline for borderline hands. A balanced shape alone does not determine a bid. Basic Losing Trick Count assumes a trump fit and gives no extra credit for a singleton king or doubleton queen. No adjusted half-losers or distribution points are added to HCP.
+
+The tests cover the three balanced shapes, unbalanced examples, 19/20/21 totals, short suits, extreme hands and 100 random boards.

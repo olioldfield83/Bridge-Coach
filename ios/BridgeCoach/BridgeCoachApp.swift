@@ -214,6 +214,7 @@ private struct DealView: View {
     @State private var board = Deal.random()
     @State private var seat = Seat.south
     @State private var number = 1
+    @State private var showEvaluation = false
 
     var body: some View {
         NavigationStack {
@@ -228,6 +229,7 @@ private struct DealView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: seat) { showEvaluation = false }
 
                     HoldingView(
                         title: seat.name,
@@ -236,6 +238,18 @@ private struct DealView: View {
                         }
                     )
                     Button {
+                        showEvaluation.toggle()
+                    } label: {
+                        Label(showEvaluation ? "Hide evaluation" : "Check my count",
+                              systemImage: showEvaluation ? "eye.slash" : "sum")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    if showEvaluation {
+                        EvaluationView(value: HandEvaluation(board[seat]))
+                    }
+                    Button {
+                        showEvaluation = false
                         board = Deal.random(dealer: board.dealer.next)
                         number += 1
                     } label: {
@@ -250,5 +264,63 @@ private struct DealView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
+    }
+}
+
+private extension Suit {
+    var name: String {
+        switch self {
+        case .spades: "Spades"
+        case .hearts: "Hearts"
+        case .diamonds: "Diamonds"
+        case .clubs: "Clubs"
+        }
+    }
+}
+
+private struct EvaluationView: View {
+    let value: HandEvaluation
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private func detail(_ suit: SuitEvaluation) -> String {
+        let cards = suit.length == 1 ? "1 card" : "\(suit.length) cards"
+        let losers = suit.losers == 1 ? "1 loser" : "\(suit.losers) losers"
+        return "\(cards) · \(suit.highCardPoints) HCP · \(losers)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("\(value.highCardPoints) high card points")
+                .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Ace 4 · King 3 · Queen 2 · Jack 1")
+            Divider()
+            Text(value.isBalanced ? "Balanced" : "Unbalanced").font(.headline)
+            Text("Longest first · " + value.shape.map { String($0) }.joined(separator: "–"))
+            Text("Balanced shapes are 4–3–3–3, 4–4–3–2 and 5–3–3–2.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            ForEach(value.suits, id: \.suit) { suit in
+                let layout = textSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading))
+                    : AnyLayout(HStackLayout())
+                layout {
+                    Text(suit.suit.name).bold()
+                    Text(detail(suit))
+                        .frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .trailing)
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+            }
+            Divider()
+            Text(value.meetsRuleOf20 ? "Rule of 20 met" : "Rule of 20 below threshold")
+                .font(.headline)
+            Text("\(value.highCardPoints) + \(value.shape[0]) + \(value.shape[1]) = \(value.ruleOf20)")
+                .font(.title3.monospacedDigit())
+            Text("Add your points to the lengths of your two longest suits. With a borderline hand, a total of 20 or more suggests you could open. Suit quality still matters.")
+            Divider()
+            Text("Losing Trick Count · \(value.losingTrickCount)").font(.headline)
+            Text("Use this estimate once you and partner have a trump fit. Count missing aces, kings and queens in each suit. For a doubleton, check only the ace and king. For a singleton, check only the ace. A void counts as zero.")
+        }
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 }
