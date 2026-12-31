@@ -1,0 +1,53 @@
+name: Bridge Coach checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bridge-checks-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: BridgeCore tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift test --package-path ios/BridgeCore
+
+  quality:
+    name: Swift syntax and whitespace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Parse Swift sources and check formatting
+        run: |
+          git ls-files -z 'ios/*.swift' | xargs -0 swiftc -frontend -parse
+          python3 .github/ci/check_format.py
+
+  configuration:
+    name: Privacy and Xcode settings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install the pinned Xcode project parser in a temporary environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/config"
+          "$RUNNER_TEMP/config/bin/pip" install --only-binary=:all: --require-hashes -r .github/ci/requirements.txt
+      - run: '"$RUNNER_TEMP/config/bin/python" .github/ci/check_project.py'
