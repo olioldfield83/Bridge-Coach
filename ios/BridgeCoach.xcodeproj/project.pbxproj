@@ -43,13 +43,15 @@
     SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 6.0;
     SWIFT_COMPILATION_MODE = wholemodule; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
   }; };
-  BC0000000000000000000009 = { isa = PBXGroup; children = (BC0000000000000000000016,); path = BridgeCoach; sourceTree = "<group>"; };
+  BC0000000000000000000009 = { isa = PBXGroup; children = (BC0000000000000000000016, BC0000000000000000000021,); path = BridgeCoach; sourceTree = "<group>"; };
   BC0000000000000000000010 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BridgeCoach.app; sourceTree = BUILT_PRODUCTS_DIR; };
   BC0000000000000000000011 = { isa = XCConfigurationList; buildConfigurations = (BC0000000000000000000017, BC0000000000000000000018,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
   BC0000000000000000000012 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (BC0000000000000000000019,); runOnlyForDeploymentPostprocessing = 0; };
   BC0000000000000000000013 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (BC0000000000000000000020,); runOnlyForDeploymentPostprocessing = 0; };
-  BC0000000000000000000014 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  BC0000000000000000000014 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (BC0000000000000000000022,); runOnlyForDeploymentPostprocessing = 0; };
   BC0000000000000000000015 = { isa = XCSwiftPackageProductDependency; package = BC0000000000000000000004; productName = BridgeCore; };
+  BC0000000000000000000021 = { isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+  BC0000000000000000000022 = { isa = PBXBuildFile; fileRef = BC0000000000000000000021; };
   BC0000000000000000000016 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeCoachApp.swift; sourceTree = "<group>"; };
   BC0000000000000000000019 = { isa = PBXBuildFile; fileRef = BC0000000000000000000016; };
   BC0000000000000000000020 = { isa = PBXBuildFile; productRef = BC0000000000000000000015; };

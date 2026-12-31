@@ -70,6 +70,10 @@ private struct HomeView: View {
                     Picker("Appearance", selection: $appearance) {
                         ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
                     }
+                    Section("Privacy") {
+                        Text("Deals and practice answers stay in memory during practice. Bridge Coach saves only your appearance preference on this device. Choose System to return to the default.")
+                        Text("The app works offline. It has no accounts, adverts, analytics or tracking and sends no data to us or other companies.")
+                    }
                     Section("Practice agreements") {
                         Text("British Acol • Four-card majors • 12–14 no trump")
                     }
