@@ -85,6 +85,7 @@ private struct HomeView: View {
     @State private var practisingBids = false
     @State private var practisingResponses = false
     @State private var practisingRebids = false
+    @State private var practisingCompetition = false
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.colorScheme) private var scheme
 
@@ -143,6 +144,19 @@ private struct HomeView: View {
                         }
                         .padding(.vertical, 6)
                     }
+                    Button {
+                        practisingCompetition = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.left.arrow.right")
+                                .font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Competitive bidding").font(.headline)
+                                Text("Overcall or respond after interference").font(.subheadline)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
                 }
                 Section {
                     ForEach(Lesson.samples) { lesson in
@@ -191,6 +205,9 @@ private struct HomeView: View {
         }
         .sheet(isPresented: $practisingRebids) {
             BidPracticeView<RebidPractice>().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $practisingCompetition) {
+            BidPracticeView<CompetitivePractice>().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -676,6 +693,7 @@ private protocol BidRound {
     static func deal() -> Self
     var hand: Hand { get }
     var auction: PracticeAuction { get }
+    var vulnerability: Vulnerability { get }
     var choices: [Call] { get }
     var answer: Call? { get }
     var recommended: Call { get }
@@ -683,6 +701,10 @@ private protocol BidRound {
     func feedback(for bid: Call) -> String
     mutating func choose(_ bid: Call)
     mutating func retry()
+}
+
+private extension BidRound {
+    var vulnerability: Vulnerability { .neither }
 }
 
 extension OpeningPractice: BidRound {
@@ -724,10 +746,36 @@ extension RebidPractice: BidRound {
     fileprivate func feedback(for bid: ResponseBid) -> String { advice.feedback(for: bid) }
 }
 
+extension CompetitivePractice: BidRound {
+    fileprivate static var title: String { "Competitive bidding" }
+    fileprivate static var question: String { "What do you call as South?" }
+    fileprivate static var agreements: String {
+        "Natural overcalls need five or more cards and a sound suit. Start with 8 points at the one level or 10 at the two level. Add one when vulnerable. Direct 1NT shows 16–18 balanced with a guard. Weak jump overcalls show 6–9 with six cards at the two level or seven at the three level. With support for partner’s simple overcall, cue bid the opponent’s suit on 10 or more. Doubles are outside this drill."
+    }
+    fileprivate var auction: PracticeAuction { .competitive(advice.auction) }
+    fileprivate var vulnerability: Vulnerability { advice.vulnerability }
+    fileprivate var choices: [ResponseBid] { advice.choices }
+    fileprivate var recommended: ResponseBid { advice.recommended }
+    fileprivate var alternative: ResponseBid? { advice.alternative }
+    fileprivate func feedback(for bid: ResponseBid) -> String { advice.feedback(for: bid) }
+}
+
+private extension Vulnerability {
+    var label: String {
+        switch self {
+        case .neither: "Neither side is vulnerable."
+        case .northSouth: "Only your side is vulnerable."
+        case .eastWest: "Only the opponents are vulnerable."
+        case .both: "Both sides are vulnerable."
+        }
+    }
+}
+
 private enum PracticeAuction {
     case opening
     case response(OpeningBid)
     case rebid(OpeningBid, ResponseBid)
+    case competitive(CompetitiveAuction)
 }
 
 private struct AuctionView: View {
@@ -740,6 +788,20 @@ private struct AuctionView: View {
             Text("You deal.")
         case .response(let opening):
             row("North opens", bid: opening, pass: "East passes")
+        case .competitive(let position):
+            VStack(alignment: .leading, spacing: 8) {
+                switch position {
+                case .direct(let suit):
+                    row("East opened", bid: OpeningBid.one(suit))
+                case .interference(let suit, let overcall):
+                    row("North opened", bid: OpeningBid.one(suit))
+                    row("East overcalled", bid: OpeningBid.one(overcall))
+                case .advance(let suit, let overcall):
+                    row("West opened", bid: OpeningBid.one(suit))
+                    row("North overcalled", bid: OpeningBid.one(overcall))
+                    Text("East passed").foregroundStyle(.secondary)
+                }
+            }
         case .rebid(let opening, let response):
             VStack(alignment: .leading, spacing: 8) {
                 row("You opened", bid: opening, pass: "West passed")
@@ -748,7 +810,7 @@ private struct AuctionView: View {
         }
     }
 
-    private func row<Call: PracticeCall>(_ seat: String, bid: Call, pass: String) -> some View {
+    private func row<Call: PracticeCall>(_ seat: String, bid: Call, pass: String = "") -> some View {
         let red = bid.title.contains("♥") || bid.title.contains("♦")
         let layout = size >= .xxLarge
             ? AnyLayout(VStackLayout(alignment: .leading))
@@ -759,7 +821,7 @@ private struct AuctionView: View {
                 .foregroundStyle(red ? ruby : Color.primary)
                 .padding(6)
                 .background(paper, in: RoundedRectangle(cornerRadius: 6))
-            Text(pass).foregroundStyle(.secondary)
+            if !pass.isEmpty { Text(pass).foregroundStyle(.secondary) }
         }
         .font(.headline)
         .accessibilityElement(children: .ignore)
@@ -787,7 +849,7 @@ private struct BidPracticeView<Round: BidRound>: View {
                             .accessibilityFocused($focus, equals: .hand)
                             .id("start")
                         AuctionView(auction: exercise.auction)
-                        Text("Neither side is vulnerable.").font(.subheadline)
+                        Text(exercise.vulnerability.label).font(.subheadline.bold())
                         HoldingView(title: "Your hand", holding: Suit.allCases.map {
                             exercise.hand.ranks(in: $0).map(\.symbol).joined()
                         })

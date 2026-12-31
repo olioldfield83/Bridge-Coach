@@ -125,3 +125,16 @@ The teaching baseline draws on sections 1.2 and 2.5 of [Standard English Modern 
 The generator filters out passed openings, direct game conclusions and unsupported decisions including many minor-suit raises, three-level reverses, competitive auctions and slam exploration. Choices cover part-scores and games through four spades, excluding 4NT. Pass stays available so the coach can explain forcing sequences.
 
 At the bidding milestone, review auction order and VoiceOver announcements, retry without changing the auction, next-hand reset and the shared controls in all three bidding drills.
+
+## Competitive bidding
+
+South acts after East opens one of a suit, after North opens and East overcalls, or after West opens, North overcalls and East passes. The latter two exercises use simple one-level suit overcalls. East’s pass in the last sequence is assumed. The generator samples those longer auctions more often and thins out passes to give a mix of practice. Advice uses only the displayed hand, auction and vulnerability. Nothing is saved or sent off device.
+
+The natural bidding baseline draws on section C of [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf). The following thresholds and weak jumps are practice agreements. The explanations and example hands are original.
+
+- For a simple overcall, look for five or more cards and suit quality. Start at eight points at the one level and ten at the two level. Add one when vulnerable. A direct 1NT shows 16–18 balanced with a guard in their suit.
+- A weak jump shows 6–9 points, two of the top three honours and six cards at the two level or seven at the three level. When vulnerable require at least eight points and three honours from ace through jack.
+- After interference, practise passing, showing a five-card suit at the one level, raising a major with four-card support or bidding 1NT with a guard and 8–9 balanced.
+- After partner overcalls, raise with three trumps and 6–9 points. With support and 10–12, bid the opening suit to invite game. With a guard and no fit, a balanced 9–12 can bid 1NT.
+
+The drill skips unsupported decisions and leaves doubles for a separate lesson. At the bidding milestone after PR #16, include all three competitive positions, vulnerability announcements and retry with the same auction and vulnerability.
