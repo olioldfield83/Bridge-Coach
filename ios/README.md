@@ -74,3 +74,12 @@ The calculations follow [WBF Law 77](https://www.worldbridge.org/wp-content/uplo
 ## Offline solver research
 
 The [double-dummy feasibility review](Research/OfflineSolver.md) records the licence, standalone test results and open iOS questions. The research files are outside the shipping app. No solver installation is needed to build or use Bridge Coach.
+
+## Practice session checks
+
+The home screen offers a random deal and a guided session. Each topic counts once when answered, including answers that need review. The count measures participation, not accuracy. A session stays in memory for the current window. Starting a new session clears its progress and keeps the appearance preference.
+
+- On a compact iPhone, open **Opening leads** first. Pick the seven, review the king and retry. Choose the king. Confirm one topic is marked answered. Continue to Opening bids, then Declarer play. Check that the last answer offers **Back to practice**. Start a new session and verify the counter returns to zero.
+- On iPad, start from the detail pane. Switch topics in the sidebar, hide it, rotate and try a narrow window. Check that the next question skips answered topics. Open a random deal and dismiss it without changing the session count.
+- Try Light, Dark, VoiceOver and the largest text sizes. Verify the hand reads in suit order, voids are announced, red suits remain legible and feedback is announced. Check that answer buttons stack and the seat control becomes a menu at larger sizes.
+- Reveal a count and switch seats. The evaluation should disappear. Reveal it again, then choose **New deal**. Verify the seat stays selected, the dealer rotates and the view returns to the new hand.

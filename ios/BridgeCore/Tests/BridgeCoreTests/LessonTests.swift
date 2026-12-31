@@ -30,3 +30,33 @@ func answersAreLockedUntilRetry(_ lesson: Lesson) {
     #expect(attempt.answer?.text == lesson.choices[0].text)
     #expect(Attempt(lesson).answer == nil)
 }
+
+@Test func practiceSessionCountsAnsweredTopicsOnce() throws {
+    var session = PracticeSession()
+    var attempt = Attempt(try #require(Lesson.samples.first { $0.topic == .lead }))
+    session.record(attempt)
+    #expect(session.answered.isEmpty)
+    attempt.select(1)
+    session.record(attempt)
+    #expect(session.answered == [.lead])
+    var retry = Attempt(attempt.lesson)
+    retry.select(0)
+    session.record(retry)
+    #expect(session.answered.count == 1)
+    #expect(session.nextLesson?.topic == .opening)
+}
+
+@Test func practiceCanFinishAndRestart() {
+    var session = PracticeSession()
+    for lesson in Lesson.samples {
+        #expect(session.nextLesson?.topic == lesson.topic)
+        var attempt = Attempt(lesson)
+        attempt.select(0)
+        session.record(attempt)
+    }
+    #expect(session.nextLesson == nil)
+    #expect(session.answered.count == Lesson.samples.count)
+    session = PracticeSession()
+    #expect(session.answered.isEmpty)
+    #expect(session.nextLesson?.topic == .opening)
+}
