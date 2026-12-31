@@ -74,3 +74,19 @@ public struct Attempt: Sendable {
         answer = lesson.choices[index]
     }
 }
+
+/// One window's practice history. An answer counts even when it needs review.
+public struct PracticeSession: Sendable {
+    public private(set) var answered: Set<Lesson.Topic> = []
+
+    public init() {}
+
+    public var nextLesson: Lesson? {
+        Lesson.samples.first { !answered.contains($0.topic) }
+    }
+
+    public mutating func record(_ attempt: Attempt) {
+        guard attempt.answer != nil else { return }
+        answered.insert(attempt.lesson.topic)
+    }
+}
