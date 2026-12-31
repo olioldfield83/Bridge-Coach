@@ -35,12 +35,16 @@
     productType = "com.apple.product-type.application";
   };
   BC0000000000000000000007 = { isa = XCBuildConfiguration; name = Debug; buildSettings = {
+    ALWAYS_SEARCH_USER_PATHS = NO;
     SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 6.0;
+    ONLY_ACTIVE_ARCH = YES;
     SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
     SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ENABLE_TESTABILITY = YES; DEBUG_INFORMATION_FORMAT = dwarf;
   }; };
   BC0000000000000000000008 = { isa = XCBuildConfiguration; name = Release; buildSettings = {
+    ALWAYS_SEARCH_USER_PATHS = NO;
     SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 6.0;
+    ONLY_ACTIVE_ARCH = NO;
     SWIFT_COMPILATION_MODE = wholemodule; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
   }; };
   BC0000000000000000000009 = { isa = PBXGroup; children = (BC0000000000000000000016, BC0000000000000000000021,); path = BridgeCoach; sourceTree = "<group>"; };
