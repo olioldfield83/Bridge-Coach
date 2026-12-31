@@ -83,6 +83,7 @@ private struct HomeView: View {
     @State private var settings = false
     @State private var showingDeal = false
     @State private var course = CourseProgress()
+    @State private var showingTable = false
     @State private var showingLeads = false
     @State private var showingCourse = false
     @State private var practisingBids = false
@@ -204,6 +205,10 @@ private struct HomeView: View {
                     }
                 }
                 Section("Card play") {
+                    Button { showingTable = true } label: {
+                        Label("Declarer play", systemImage: "suit.spade.fill")
+                            .frame(minHeight: 44)
+                    }
                     Button { showingLeads = true } label: {
                         Label("Opening lead practice", systemImage: "arrow.up.right")
                             .frame(minHeight: 44)
@@ -271,6 +276,9 @@ private struct HomeView: View {
         }
         .sheet(isPresented: $showingLeads) {
             LeadTrainer().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $showingTable) {
+            DeclarerTrainer().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -1494,6 +1502,167 @@ private struct LeadTrainer: View {
                 }.background(Color(uiColor: .systemGroupedBackground))
             }
             .navigationTitle("Opening leads").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
+
+private struct TrickStrip: View {
+    let plays: [Play]
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: size.isAccessibilitySize ? 2 : 4)) {
+            ForEach(plays, id: \.seat) { play in
+                VStack(spacing: 5) {
+                    Text(play.seat.name).font(.caption.bold())
+                    Text(play.card.face).font(.title2.bold()).foregroundStyle(play.card.suit.ink)
+                }
+                .frame(maxWidth: .infinity, minHeight: 66)
+                .background(paper, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(play.seat.name) played \(play.card.spoken)")
+            }
+        }
+    }
+}
+
+private struct DeclarerTrainer: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var table = DeclarerTable.deal(.noTrump)
+    @State private var reviewing = false
+    @State private var replacement: PracticeGame?
+    @State private var confirm = false
+    @AccessibilityFocusState private var status: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("South · \(table.game.spoken)").font(.title2.bold()).id("top")
+                        Text(table.vulnerability.label).font(.subheadline)
+                        Text("You \(table.taken) · Defenders \(table.lost) · Target \(table.target)").bold()
+                        Text(instruction).font(.headline).accessibilityFocused($status)
+                        if !table.current.isEmpty { TrickStrip(plays: table.current) }
+                        if let score = table.score {
+                            summary(score)
+                        } else {
+                            if table.paused {
+                                Button("Next trick") { table.nextTrick() }
+                                    .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                            }
+                            hand("North · Dummy", cards: table.dummy, seat: .north)
+                            hand("South · Your hand", cards: table.south, seat: .south)
+                        }
+                        DisclosureGroup("How to play") {
+                            Text("West leads. Play both North and South, following suit when possible. Only playable cards are active. The defenders use simple rules. The deal has game values but the contract can fail. Choosing a new game deals a fresh board.")
+                        }
+                        Button("Replay this deal") { replace(with: nil) }.buttonStyle(.bordered)
+                        Menu("New deal") {
+                            ForEach(PracticeGame.allCases, id: \.self) { game in
+                                Button(game.spoken) { replace(with: game) }
+                            }
+                        }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                    }.padding().frame(maxWidth: 620)
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+                .onChange(of: table.current) { _, _ in
+                    scroll.scrollTo("top", anchor: .top)
+                    status = true
+                }
+            }
+            .navigationTitle("Declarer play").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+            .sheet(isPresented: $reviewing) {
+                HandReview(table: table)
+            }
+            .confirmationDialog("Leave this unfinished hand?", isPresented: $confirm) {
+                Button("Start again", role: .destructive) { start() }
+            }
+        }
+    }
+
+    private func replace(with game: PracticeGame?) {
+        replacement = game
+        if table.score == nil && (table.history.count > 0 || table.current.count > 1) { confirm = true }
+        else { start() }
+    }
+
+    private func start() {
+        if let replacement { table = DeclarerTable.deal(replacement) }
+        else { table.restart() }
+    }
+
+    private var instruction: String {
+        if let turn = table.turn {
+            return "Trick \(table.history.count + 1) · Play from \(turn == .north ? "dummy" : "South")"
+        }
+        return "\(table.history.last?.winner.name ?? "") won trick \(table.history.count)"
+    }
+
+    private func hand(_ title: String, cards: [Card], seat: Seat) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.headline)
+            CardChoices(cards: cards, legal: table.turn == seat ? table.legal : []) { table.choose($0) }
+        }
+    }
+
+    private func summary(_ score: DuplicateScore) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(table.taken >= table.target ? "Contract made" : "Down \(table.target - table.taken)")
+                .font(.title.bold())
+            Text("North–South score · \(score.northSouth)").font(.headline)
+            Button("Review all 13 tricks") { reviewing = true }
+                .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+        }
+    }
+}
+
+private struct HandReview: View {
+    let table: DeclarerTable
+    @Environment(\.dismiss) private var dismiss
+    @State private var highlightsOnly = false
+
+    var body: some View {
+        let tricks = table.review
+        let highlights = tricks.filter { $0.finding != .won && $0.finding != .lost }
+        return NavigationStack {
+            List {
+                Section {
+                    Text("\(table.game.spoken) · Target \(table.target) tricks")
+                        .font(.headline)
+                    Text("You won \(table.taken) tricks. The defenders won \(table.lost).")
+                    if let score = table.score {
+                        DisclosureGroup("North–South score · \(score.northSouth)") {
+                            Text(table.vulnerability.label)
+                            if score.penalty > 0 {
+                                Text("Undertricks · \(table.target - table.taken)")
+                                Text("Penalty · −\(score.penalty)")
+                            } else {
+                                Text("Contract · \(score.contractPoints)")
+                                Text("Game bonus · \(score.partScoreOrGameBonus)")
+                                Text("Overtricks · \(score.overtrickPoints)")
+                            }
+                        }
+                    }
+                    Text("Look for ruffs and choices when playing last. Winning a trick now may change what happens later. These notes do not predict the best result for the whole board.")
+                        .font(.subheadline)
+                    if !highlights.isEmpty {
+                        Toggle("Highlights only (\(highlights.count))", isOn: $highlightsOnly)
+                    }
+                }
+                ForEach(highlightsOnly ? highlights : tricks) { item in
+                    Section {
+                        TrickStrip(plays: item.trick.plays)
+                        Text(item.explanation)
+                    } header: {
+                        Text("Trick \(item.id) · \(item.trick.winner.name) won")
+                    }
+                }
+            }
+            .navigationTitle("Hand review")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
     }

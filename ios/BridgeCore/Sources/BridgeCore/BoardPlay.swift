@@ -10,17 +10,16 @@ public struct CompletedTrick: Equatable, Sendable {
     // The board constructs this only after four legal plays.
     fileprivate init(_ plays: [Play], trump: Suit?) {
         self.plays = plays
-        var best = plays[0]
-        for candidate in plays.dropFirst() {
-            if candidate.card.suit == best.card.suit {
-                if candidate.card.rank.rawValue > best.card.rank.rawValue {
-                    best = candidate
-                }
-            } else if candidate.card.suit == trump {
-                best = candidate
-            }
+        winner = plays.dropFirst().reduce(plays[0]) { $0.winning(against: $1, trump: trump) }.seat
+    }
+}
+
+extension Play {
+    func winning(against candidate: Play, trump: Suit?) -> Play {
+        if candidate.card.suit == card.suit {
+            return candidate.card.rank.rawValue > card.rank.rawValue ? candidate : self
         }
-        winner = best.seat
+        return candidate.card.suit == trump ? candidate : self
     }
 }
 
