@@ -85,6 +85,7 @@ private struct HomeView: View {
     @State private var practisingBids = false
     @State private var practisingResponses = false
     @State private var practisingRebids = false
+    @State private var practisingDoubles = false
     @State private var practisingCompetition = false
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.colorScheme) private var scheme
@@ -157,6 +158,19 @@ private struct HomeView: View {
                         }
                         .padding(.vertical, 6)
                     }
+                    Button {
+                        practisingDoubles = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "xmark.circle")
+                                .font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Takeout doubles").font(.headline)
+                                Text("Decide when to double and how to reply").font(.subheadline)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
                 }
                 Section {
                     ForEach(Lesson.samples) { lesson in
@@ -208,6 +222,9 @@ private struct HomeView: View {
         }
         .sheet(isPresented: $practisingCompetition) {
             BidPracticeView<CompetitivePractice>().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $practisingDoubles) {
+            BidPracticeView<TakeoutPractice>().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -684,6 +701,7 @@ private protocol PracticeCall: Hashable {
 
 extension OpeningBid: PracticeCall {}
 extension ResponseBid: PracticeCall {}
+extension TakeoutCall: PracticeCall {}
 
 private protocol BidRound {
     associatedtype Call: PracticeCall
@@ -760,6 +778,20 @@ extension CompetitivePractice: BidRound {
     fileprivate func feedback(for bid: ResponseBid) -> String { advice.feedback(for: bid) }
 }
 
+extension TakeoutPractice: BidRound {
+    fileprivate static var title: String { "Takeout doubles" }
+    fileprivate static var question: String { "What do you call as South?" }
+    fileprivate static var agreements: String {
+        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Prefer an unbid major. With 11+ and no clear choice, cue bid their suit."
+    }
+    fileprivate var auction: PracticeAuction { .takeout(advice.auction) }
+    fileprivate var vulnerability: Vulnerability { advice.vulnerability }
+    fileprivate var choices: [TakeoutCall] { advice.choices }
+    fileprivate var recommended: TakeoutCall { advice.recommended }
+    fileprivate var alternative: TakeoutCall? { advice.alternative }
+    fileprivate func feedback(for bid: TakeoutCall) -> String { advice.feedback(for: bid) }
+}
+
 private extension Vulnerability {
     var label: String {
         switch self {
@@ -776,6 +808,7 @@ private enum PracticeAuction {
     case response(OpeningBid)
     case rebid(OpeningBid, ResponseBid)
     case competitive(CompetitiveAuction)
+    case takeout(TakeoutAuction)
 }
 
 private struct AuctionView: View {
@@ -788,6 +821,13 @@ private struct AuctionView: View {
             Text("You deal.")
         case .response(let opening):
             row("North opens", bid: opening, pass: "East passes")
+        case .takeout(.direct(let suit)):
+            row("East opened", bid: OpeningBid.one(suit))
+        case .takeout(.afterPartnerDouble(let suit)):
+            VStack(alignment: .leading, spacing: 8) {
+                row("West opened", bid: OpeningBid.one(suit))
+                row("North called", bid: TakeoutCall.double, pass: "East passed")
+            }
         case .competitive(let position):
             VStack(alignment: .leading, spacing: 8) {
                 switch position {
