@@ -82,6 +82,8 @@ private struct HomeView: View {
     @State private var session = PracticeSession()
     @State private var settings = false
     @State private var showingDeal = false
+    @State private var course = CourseProgress()
+    @State private var showingCourse = false
     @State private var practisingBids = false
     @State private var practisingResponses = false
     @State private var practisingRebids = false
@@ -105,6 +107,20 @@ private struct HomeView: View {
                     .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                }
+                Section {
+                    Button { showingCourse = true } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "book.fill").font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("Acol course").font(.headline)
+                                Text("\(CourseUnit.all.count) lessons · \(course.responses.count) of \(CourseUnit.exercisesCount) answered")
+                                    .font(.subheadline)
+                                ProgressView(value: Double(course.responses.count),
+                                             total: Double(CourseUnit.exercisesCount)).accessibilityHidden(true)
+                            }
+                        }.padding(.vertical, 6)
+                    }
                 }
                 Section {
                     Button {
@@ -224,6 +240,9 @@ private struct HomeView: View {
         .tint(scheme == .dark ? Color.mint : felt)
         .sheet(isPresented: $showingDeal) {
             DealView().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $showingCourse) {
+            CourseView(progress: $course).tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $practisingBids) {
             BidPracticeView<OpeningPractice>().tint(scheme == .dark ? Color.mint : felt)
@@ -1195,5 +1214,200 @@ private struct FullAuctionView: View {
                 if table != nil { table = FreeAuction.deal() } else { coach = AuctionPractice.deal() }
             }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
         }.frame(maxWidth: .infinity)
+    }
+}
+
+private struct CourseView: View {
+    @Binding var progress: CourseProgress
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmRestart = false
+    @State private var path: [Int] = []
+    @State private var review: [CourseExercise] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                Section {
+                    let count = progress.responses.count
+                    let missed = progress.missed
+                    ProgressView(value: Double(count), total: Double(CourseUnit.exercisesCount)) {
+                        Text("\(count) of \(CourseUnit.exercisesCount) answered")
+                    }
+                    Text("\(count - missed.count) correct · \(missed.count) to review")
+                    if !missed.isEmpty {
+                        Button {
+                            review = missed
+                            path.append(0)
+                        } label: {
+                            Label("Review missed questions", systemImage: "arrow.counterclockwise")
+                        }
+                    }
+                } footer: {
+                    Text("Progress lasts for this session. You can leave the course and come back while this window stays open.")
+                }
+                Section("Lessons") {
+                    ForEach(CourseUnit.all) { unit in
+                        NavigationLink(value: unit.id) {
+                            let count = progress.answered(in: unit)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("\(unit.id). \(unit.title)").font(.headline)
+                                Text("\(count) of \(unit.exercises.count) answered")
+                                    .foregroundStyle(.secondary).font(.subheadline)
+                            }.padding(.vertical, 5)
+                        }
+                    }
+                }
+                if !progress.responses.isEmpty {
+                    Button("Reset course progress", role: .destructive) { confirmRestart = true }
+                }
+            }
+            .navigationTitle("Acol course")
+            .toolbar { Button("Done") { dismiss() } }
+            .confirmationDialog("Clear this session’s course answers?", isPresented: $confirmRestart) {
+                Button("Reset course progress", role: .destructive) { progress = CourseProgress() }
+            }
+            .navigationDestination(for: Int.self) { id in
+                if let unit = CourseUnit.all.first(where: { $0.id == id }) {
+                    CourseRound(unit: unit, questions: unit.exercises, progress: $progress)
+                } else if id == 0 && !review.isEmpty {
+                    CourseRound(unit: nil, questions: review, progress: $progress)
+                }
+            }
+        }
+    }
+}
+
+private struct CourseRound: View {
+    let unit: CourseUnit?
+    let questions: [CourseExercise]
+    @Binding var progress: CourseProgress
+    @State private var index: Int
+    @State private var answer: String?
+    @State private var showGuide: Bool
+    @Environment(\.dismiss) private var dismiss
+    @AccessibilityFocusState private var focus: Focus?
+    private enum Focus: Hashable { case question, feedback }
+
+    init(unit: CourseUnit?, questions: [CourseExercise], progress: Binding<CourseProgress>) {
+        self.unit = unit
+        self.questions = questions
+        _progress = progress
+        _showGuide = State(initialValue: unit != nil)
+        let done = progress.wrappedValue.responses
+        _index = State(initialValue: questions.firstIndex { done[$0.id] == nil } ?? 0)
+    }
+
+    private var item: CourseExercise { questions[index] }
+
+    private var topic: CourseUnit? {
+        unit ?? CourseUnit.all.first { lesson in lesson.exercises.contains { $0.id == item.id } }
+    }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(topic?.title ?? "Review").font(.title.bold())
+                        .accessibilityAddTraits(.isHeader).id("top")
+                    if let topic {
+                        DisclosureGroup("What to look for", isExpanded: $showGuide) {
+                            Text(topic.guide).padding(.vertical, 8)
+                        }
+                    }
+                    Menu {
+                        ForEach(questions.indices, id: \.self) { position in
+                            let question = questions[position]
+                            let status = progress.responses[question.id] == nil ? "Unanswered" :
+                                (progress.needsReview(question) ? "Review" : "Correct")
+                            Button("Question \(position + 1) · \(status)") {
+                                move(to: position, scroll: scroll)
+                            }
+                        }
+                    } label: {
+                        Label("Question \(index + 1) of \(questions.count)", systemImage: "list.number")
+                            .frame(minHeight: 44)
+                    }
+                    Text(item.question).font(.headline).accessibilityFocused($focus, equals: .question)
+                    if !item.holding.isEmpty {
+                        HoldingView(title: topic?.id == 11 ? "West · Your hand" : "South · Your hand",
+                                    holding: item.holding)
+                    }
+                    ForEach(item.choices, id: \.self) { choice in
+                        choiceButton(choice)
+                    }
+                    if let answer {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(answer == item.answer ? "Well done" : "Review your answer")
+                                .font(.title2.bold()).accessibilityFocused($focus, equals: .feedback)
+                            Text("You chose \(spoken(answer))")
+                            if answer != item.answer {
+                                Text("Recommended · \(spoken(item.answer))").font(.headline)
+                            }
+                            Text(item.explanation)
+                            if index + 1 < questions.count {
+                                Button("Next question") { move(to: index + 1, scroll: scroll) }
+                                    .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                            } else {
+                                Button("Back to course") { dismiss() }
+                                    .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                            }
+                            Button("Try again") { move(to: index, scroll: scroll) }
+                                .buttonStyle(.bordered)
+                        }
+                        .padding().frame(maxWidth: .infinity, alignment: .leading)
+                        .background(paper, in: RoundedRectangle(cornerRadius: 12))
+                        .id("feedback")
+                        .onAppear {
+                            scroll.scrollTo("feedback", anchor: .top)
+                            focus = .feedback
+                        }
+                    }
+                }
+                .padding().frame(maxWidth: 620)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+        }
+        .navigationTitle(unit == nil ? "Review" : "Lesson \(unit?.id ?? 0)")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func move(to position: Int, scroll: ScrollViewProxy) {
+        index = position
+        showGuide = false
+        answer = nil
+        scroll.scrollTo("top", anchor: .top)
+        focus = .question
+    }
+
+    private func choiceButton(_ choice: String) -> some View {
+        let red = choice.contains("♥") || choice.contains("♦")
+        return Button {
+            guard answer == nil else { return }
+            answer = choice
+            progress.record(choice, for: item)
+        } label: {
+            Text(choice).font(.headline)
+                .foregroundStyle(red ? ruby : Color.primary)
+                .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 48)
+                .background(paper, in: RoundedRectangle(cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(answer == choice ? Color.primary : Color.gray,
+                                      lineWidth: answer == choice ? 3 : 1)
+                }
+        }
+        .buttonStyle(.plain).disabled(answer != nil)
+        .accessibilityLabel(spoken(choice))
+        .accessibilityAddTraits(answer == choice ? .isSelected : [])
+    }
+
+    private func spoken(_ value: String) -> String {
+        if value.hasSuffix("NT") { return String(value.dropLast(2)) + " no trump" }
+        guard let suit = Suit.allCases.first(where: { value.hasSuffix($0.symbol) }) else { return value }
+        let prefix = String(value.dropLast())
+        if topic?.id == 11 || topic?.id == 12 {
+            return rankName(prefix) + " of " + suit.name.lowercased()
+        }
+        return prefix + " " + suit.name.lowercased()
     }
 }
