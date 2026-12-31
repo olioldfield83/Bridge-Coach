@@ -1530,6 +1530,7 @@ private struct TrickStrip: View {
 private struct DeclarerTrainer: View {
     @Environment(\.dismiss) private var dismiss
     @State private var table = DeclarerTable.deal(.noTrump)
+    @State private var reviewing = false
     @State private var replacement: PracticeGame?
     @State private var confirm = false
     @AccessibilityFocusState private var status: Bool
@@ -1573,6 +1574,9 @@ private struct DeclarerTrainer: View {
             }
             .navigationTitle("Declarer play").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
+            .sheet(isPresented: $reviewing) {
+                HandReview(table: table)
+            }
             .confirmationDialog("Leave this unfinished hand?", isPresented: $confirm) {
                 Button("Start again", role: .destructive) { start() }
             }
@@ -1609,6 +1613,57 @@ private struct DeclarerTrainer: View {
             Text(table.taken >= table.target ? "Contract made" : "Down \(table.target - table.taken)")
                 .font(.title.bold())
             Text("North–South score · \(score.northSouth)").font(.headline)
+            Button("Review all 13 tricks") { reviewing = true }
+                .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+        }
+    }
+}
+
+private struct HandReview: View {
+    let table: DeclarerTable
+    @Environment(\.dismiss) private var dismiss
+    @State private var highlightsOnly = false
+
+    var body: some View {
+        let tricks = table.review
+        let highlights = tricks.filter { $0.finding != .won && $0.finding != .lost }
+        return NavigationStack {
+            List {
+                Section {
+                    Text("\(table.game.spoken) · Target \(table.target) tricks")
+                        .font(.headline)
+                    Text("You won \(table.taken) tricks. The defenders won \(table.lost).")
+                    if let score = table.score {
+                        DisclosureGroup("North–South score · \(score.northSouth)") {
+                            Text(table.vulnerability.label)
+                            if score.penalty > 0 {
+                                Text("Undertricks · \(table.target - table.taken)")
+                                Text("Penalty · −\(score.penalty)")
+                            } else {
+                                Text("Contract · \(score.contractPoints)")
+                                Text("Game bonus · \(score.partScoreOrGameBonus)")
+                                Text("Overtricks · \(score.overtrickPoints)")
+                            }
+                        }
+                    }
+                    Text("Look for ruffs and choices when playing last. Winning a trick now may change what happens later. These notes do not predict the best result for the whole board.")
+                        .font(.subheadline)
+                    if !highlights.isEmpty {
+                        Toggle("Highlights only (\(highlights.count))", isOn: $highlightsOnly)
+                    }
+                }
+                ForEach(highlightsOnly ? highlights : tricks) { item in
+                    Section {
+                        TrickStrip(plays: item.trick.plays)
+                        Text(item.explanation)
+                    } header: {
+                        Text("Trick \(item.id) · \(item.trick.winner.name) won")
+                    }
+                }
+            }
+            .navigationTitle("Hand review")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
         }
     }
 }
