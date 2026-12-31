@@ -1,22 +1,71 @@
 import SwiftUI
+import UIKit
 import BridgeCore
 
 @main
 struct BridgeCoachApp: App {
-    @AppStorage("appearance") private var appearance = "System"
-
     var body: some Scene {
         WindowGroup {
             HomeView()
-                .preferredColorScheme(appearance == "Light" ? .light : appearance == "Dark" ? .dark : nil)
         }
     }
 }
 
 private let felt = Color(red: 0.025, green: 0.26, blue: 0.21)
-private let paper = Color(red: 1, green: 0.99, blue: 0.95)
-private let ruby = Color(red: 0.72, green: 0.035, blue: 0.13)
+private let paper = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+        ? UIColor(red: 0.11, green: 0.14, blue: 0.16, alpha: 1)
+        : UIColor(red: 1, green: 0.99, blue: 0.95, alpha: 1)
+})
+private let ruby = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0.5, blue: 0.56, alpha: 1)
+        : UIColor(red: 0.72, green: 0.035, blue: 0.13, alpha: 1)
+})
 private let gold = Color(red: 1, green: 0.85, blue: 0.55)
+
+private enum Appearance: String, CaseIterable {
+    case system = "System"
+    case light = "Light"
+    case dark = "Dark"
+
+    var style: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+// Set the style on this scene's window so already presented sheets change too.
+private struct WindowAppearance: UIViewRepresentable {
+    let style: UIUserInterfaceStyle
+
+    final class ObserverView: UIView {
+        var style: UIUserInterfaceStyle = .unspecified {
+            didSet { applyStyle() }
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            applyStyle()
+        }
+
+        private func applyStyle() {
+            guard let window, window.overrideUserInterfaceStyle != style else { return }
+            window.overrideUserInterfaceStyle = style
+        }
+    }
+
+    func makeUIView(context: Context) -> ObserverView {
+        ObserverView(frame: .zero)
+    }
+
+    func updateUIView(_ view: ObserverView, context: Context) {
+        view.style = style
+    }
+}
 
 private extension Lesson.Topic {
     var icon: String {
@@ -33,7 +82,7 @@ private struct HomeView: View {
     @State private var session = PracticeSession()
     @State private var settings = false
     @State private var showingDeal = false
-    @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.colorScheme) private var scheme
 
     private var progress: String {
@@ -85,6 +134,7 @@ private struct HomeView: View {
                 welcome
             }
         }
+        .background(WindowAppearance(style: appearance.style).allowsHitTesting(false))
         .tint(scheme == .dark ? Color.mint : felt)
         .sheet(isPresented: $showingDeal) {
             DealView().tint(scheme == .dark ? Color.mint : felt)
@@ -93,8 +143,11 @@ private struct HomeView: View {
             NavigationStack {
                 Form {
                     Picker("Appearance", selection: $appearance) {
-                        ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
+                        ForEach(Appearance.allCases, id: \.self) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
                     }
+                    .pickerStyle(.inline)
                     Section("Privacy") {
                         Text("Deals and practice answers stay in memory during practice. Bridge Coach saves only your appearance preference on this device. Choose System to return to the default.")
                         Text("The app works offline. It has no accounts, adverts, analytics or tracking and sends no data to us or other companies.")
@@ -175,7 +228,7 @@ private struct DealBanner: View {
             Spacer(minLength: 0)
             if size < .xxLarge {
                 ZStack {
-                    ace("♠", ink: .black).rotationEffect(.degrees(-15)).offset(x: -10, y: -6)
+                    ace("♠", ink: .primary).rotationEffect(.degrees(-15)).offset(x: -10, y: -6)
                     ace("♥", ink: ruby).rotationEffect(.degrees(12)).offset(x: 9, y: 7)
                 }
                 .frame(width: 78)
@@ -263,12 +316,12 @@ private struct ExerciseView: View {
                 } label: {
                     Text(choice.text)
                         .font(.title3.bold())
-                        .foregroundStyle(red ? ruby : Color.black)
+                        .foregroundStyle(red ? ruby : Color.primary)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(paper, in: RoundedRectangle(cornerRadius: 12))
                         .overlay {
                             RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(selected ? felt : Color.gray, lineWidth: selected ? 4 : 1)
+                                .strokeBorder(selected ? Color.primary : Color.gray, lineWidth: selected ? 4 : 1)
                         }
                 }
                 .buttonStyle(.plain)
@@ -350,12 +403,12 @@ private struct HoldingView: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Suit.allCases, id: \.self) { suit in
-                    if suit != .spades { Divider().overlay(Color.black.opacity(0.15)) }
+                    if suit != .spades { Divider() }
                     let ranks = holding[suit.rawValue].map { String($0) }
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(suit.symbol).foregroundStyle(suit.ink)
                         Text(ranks.isEmpty ? "—" : ranks.map { $0 == "T" ? "10" : $0 }.joined(separator: "  "))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(Color.primary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.system(.title2, design: .serif, weight: .semibold))
@@ -470,7 +523,7 @@ private extension Suit {
         }
     }
 
-    var ink: Color { self == .hearts || self == .diamonds ? ruby : .black }
+    var ink: Color { self == .hearts || self == .diamonds ? ruby : .primary }
 
     var name: String {
         switch self {
