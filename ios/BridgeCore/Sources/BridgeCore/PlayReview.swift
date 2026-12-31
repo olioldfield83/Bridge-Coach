@@ -60,7 +60,14 @@ public struct TrickReview: Identifiable, Sendable {
         case .queen: rank = "queen"
         case .jack: rank = "jack"
         case .ten: rank = "ten"
-        default: rank = card.rank.symbol
+        case .nine: rank = "nine"
+        case .eight: rank = "eight"
+        case .seven: rank = "seven"
+        case .six: rank = "six"
+        case .five: rank = "five"
+        case .four: rank = "four"
+        case .three: rank = "three"
+        case .two: rank = "two"
         }
         return "\(rank) of \(card.suit.singular)s"
     }
