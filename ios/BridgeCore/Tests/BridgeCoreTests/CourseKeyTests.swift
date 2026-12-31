@@ -58,21 +58,38 @@ private func recommendation(_ id: String, _ hand: Hand) -> String? {
     case "7.6":
         return CompetitiveAdvice(hand: hand, auction: .direct(.diamonds), vulnerability: .eastWest)?.recommended.title
     case "8.1", "8.5", "8.9":
-        return TakeoutAdvice(hand: hand, auction: .direct(.clubs), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .direct(.clubs), vulnerability: .neither)?.recommended.courseLabel
     case "8.2", "8.7":
-        return TakeoutAdvice(hand: hand, auction: .direct(.spades), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .direct(.spades), vulnerability: .neither)?.recommended.courseLabel
     case "8.3", "8.8":
-        return TakeoutAdvice(hand: hand, auction: .direct(.diamonds), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .direct(.diamonds), vulnerability: .neither)?.recommended.courseLabel
     case "8.4", "8.6", "8.10":
-        return TakeoutAdvice(hand: hand, auction: .direct(.hearts), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .direct(.hearts), vulnerability: .neither)?.recommended.courseLabel
     case "9.1", "9.10":
-        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.clubs), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.clubs), vulnerability: .neither)?.recommended.courseLabel
     case "9.2", "9.5", "9.9":
-        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.spades), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.spades), vulnerability: .neither)?.recommended.courseLabel
     case "9.3", "9.7":
-        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.diamonds), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.diamonds), vulnerability: .neither)?.recommended.courseLabel
     case "9.4", "9.6", "9.8":
-        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.hearts), vulnerability: .neither)?.recommended.title
+        return TakeoutAdvice(hand: hand, auction: .afterPartnerDouble(.hearts), vulnerability: .neither)?.recommended.courseLabel
     default: return nil
     }
+}
+
+private extension TakeoutCall {
+    // The course spells out Double and uses bidding-box labels for other calls.
+    var courseLabel: String {
+        switch self {
+        case .double: spoken
+        case .bid(let bid): bid.title
+        }
+    }
+}
+
+@Test func courseTakeoutLabels() {
+    #expect(TakeoutCall.double.courseLabel == "Double")
+    #expect(TakeoutCall.pass.courseLabel == "Pass")
+    #expect(TakeoutCall.bid(.suit(1, .spades)).courseLabel == "1♠")
+    #expect(TakeoutCall.bid(.noTrump(1)).courseLabel == "1NT")
 }
