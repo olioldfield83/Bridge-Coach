@@ -110,3 +110,18 @@ These are introductory partnership agreements. [Standard English Modern Acol](ht
 - The trainer filters out unsupported decisions such as slam exploration, invitational five-card majors over 1NT and many distributional exceptions. It does not simulate interference or partner’s rebid. Different partnerships can legitimately choose other calls.
 
 At the bidding milestone, include both practice screens in regression testing. Check first-response legality, natural takeouts, retry and next-hand behaviour, VoiceOver auction announcements, large text, red suits, light and dark modes, and unchanged guided progress.
+
+## Opener’s rebid
+
+South deals and opens, West passes, North responds and East passes. The drill deals fresh boards and uses both previous trainers to construct the auction. South’s second decision depends only on South’s hand and the meaning of North’s call. Retry keeps the hand and auction together. Next hand starts a new board. No progress or deal data is saved.
+
+The teaching baseline draws on sections 1.2 and 2.5 of [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf). Hand examples and explanations are original. The following are practice agreements.
+
+- After a natural change of suit, support a known major fit first. In particular, 1♠–2♥ promises five hearts in this partnership. Otherwise, for balanced 15–19 hands, show 15–16 with the cheapest no-trump rebid, 17–18 with a jump and 19 with 3NT.
+- With distributional hands, introduce an economical second suit or repeat a long suit. A two-level reverse takes partner above two of the original suit. Use a conservative 16-point threshold. A strong six-card suit can justify a jump rebid.
+- After limited raises, use points on balanced hands and basic Losing Trick Count with an unbalanced major fit. After a 1NT response, consider partner’s limited range.
+- Over Stayman show hearts before spades with both majors. A diamond reply denies a major. Over a weak 1NT opening, pass natural weak takeouts and accept 2NT with 14. A middle-range 13 can reasonably accept or decline. Following a strong 2♣ and waiting 2♦, practise 23–24 and 25–27 balanced rebids.
+
+The generator filters out passed openings, direct game conclusions and unsupported decisions including many minor-suit raises, three-level reverses, competitive auctions and slam exploration. Choices cover part-scores and games through four spades, excluding 4NT. Pass stays available so the coach can explain forcing sequences.
+
+At the bidding milestone, review auction order and VoiceOver announcements, retry without changing the auction, next-hand reset and the shared controls in all three bidding drills.
