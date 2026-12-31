@@ -85,6 +85,7 @@ private struct HomeView: View {
     @State private var practisingBids = false
     @State private var practisingResponses = false
     @State private var practisingRebids = false
+    @State private var practisingAuctions = false
     @State private var practisingDoubles = false
     @State private var practisingCompetition = false
     @AppStorage("appearance") private var appearance = Appearance.system
@@ -171,6 +172,19 @@ private struct HomeView: View {
                         }
                         .padding(.vertical, 6)
                     }
+                    Button {
+                        practisingAuctions = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "rectangle.grid.2x2")
+                                .font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Full auctions").font(.headline)
+                                Text("Bid as South or try all four seats").font(.subheadline)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
                 }
                 Section {
                     ForEach(Lesson.samples) { lesson in
@@ -225,6 +239,9 @@ private struct HomeView: View {
         }
         .sheet(isPresented: $practisingDoubles) {
             BidPracticeView<TakeoutPractice>().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $practisingAuctions) {
+            FullAuctionView().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -989,5 +1006,194 @@ private struct BidPracticeView<Round: BidRound>: View {
         }
         .padding().frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+private struct FullAuctionView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var coach = AuctionPractice.deal()
+    @State private var table: FreeAuction?
+    @State private var resetCount = 0
+    @AccessibilityFocusState private var focus: Focus?
+    private enum Focus: Hashable { case auction, feedback }
+
+    private var auction: Auction { table?.auction ?? coach.auction }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Picker("Practice mode", selection: Binding(
+                            get: { table != nil },
+                            set: { free in
+                                if free { table = FreeAuction.deal() }
+                                else { table = nil; coach = AuctionPractice.deal() }
+                            })) {
+                            Text("Guided South").tag(false)
+                            Text("All four seats").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        Text(table == nil
+                             ? "You’re South. Follow the coached auction or explore a different call yourself."
+                             : "You choose every call. Each turn shows the next player’s hand. Switching modes deals again.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        Text("\(auction.dealer.name) deals · " + (table?.vulnerability ?? coach.vulnerability).label)
+                            .font(.headline).id("auction").accessibilityFocused($focus, equals: .auction)
+                        history
+                        if let seat = auction.turn {
+                            let hand = table?.hand ?? coach.hand
+                            HoldingView(title: "\(seat.name) to call", holding: Suit.allCases.map {
+                                hand.ranks(in: $0).map(\.symbol).joined()
+                            })
+                            if table == nil, let attempt = coach.attempt, let step = coach.feedback {
+                                feedback(attempt, step)
+                                    .id("feedback")
+                                    .onAppear {
+                                        scroll.scrollTo("feedback", anchor: .top)
+                                        focus = .feedback
+                                    }
+                            } else {
+                                calls
+                            }
+                        } else {
+                            result
+                        }
+                        controls
+                    }
+                    .padding().frame(maxWidth: 620)
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+                .onChange(of: resetCount) { _, _ in
+                    scroll.scrollTo("auction", anchor: .top)
+                    focus = .auction
+                }
+                .onChange(of: auction.history) { _, _ in
+                    scroll.scrollTo("auction", anchor: .top)
+                    focus = .auction
+                }
+                .onChange(of: coach.attempt) { _, call in
+                    if call == nil { scroll.scrollTo("auction", anchor: .top); focus = .auction }
+                }
+            }
+            .navigationTitle("Full auctions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+
+    private var history: some View {
+        let seats = Seat.allCases.sorted {
+            ($0.rawValue - auction.dealer.rawValue + 4) % 4 < ($1.rawValue - auction.dealer.rawValue + 4) % 4
+        }
+        let entries = auction.history
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: size.isAccessibilitySize ? 1 : 4)) {
+            if !size.isAccessibilitySize {
+                ForEach(seats, id: \.self) { seat in
+                    Text(seat.name).font(.caption.bold()).accessibilityHidden(true)
+                }
+            }
+            ForEach(entries.indices, id: \.self) { index in
+                let item = entries[index]
+                HStack {
+                    if size.isAccessibilitySize { Text(item.seat.name) }
+                    callLabel(item.call)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(item.seat.name), \(item.call.spoken)")
+            }
+            if let turn = auction.turn {
+                Text(size.isAccessibilitySize ? "\(turn.name) to call" : "?")
+                    .bold().accessibilityLabel("\(turn.name) to call")
+            }
+        }
+        .padding(10).background(paper, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func callLabel(_ call: AuctionCall) -> some View {
+        let red = call.title.contains("♥") || call.title.contains("♦")
+        return Text(call.title).font(.headline).foregroundStyle(red ? ruby : Color.primary)
+    }
+
+    private var calls: some View {
+        let count = size.isAccessibilitySize ? 1 : (size >= .xxLarge ? 3 : 5)
+        let legal = auction.legalCalls
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Choose your call").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count)) {
+                ForEach(legal, id: \.self) { call in
+                    Button {
+                        if table != nil { table?.choose(call) }
+                        else { coach.choose(call) }
+                    } label: {
+                        callLabel(call)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(paper, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(call.spoken)
+                }
+            }
+        }
+    }
+
+    private func feedback(_ attempt: AuctionCall, _ step: AuctionPractice.Step) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(attempt == step.call ? "Well bid" : "Compare your call")
+                .font(.title2.bold()).accessibilityFocused($focus, equals: .feedback)
+            Text("You chose \(attempt.spoken) · \(HandEvaluation(coach.hand).highCardPoints) points")
+            Text("Coach recommends \(step.call.spoken)").font(.headline)
+            Text(step.reason)
+            Button("Continue with \(step.call.spoken)") { coach.proceed() }
+                .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+            if attempt != step.call {
+                Button("Try again") { coach.retry() }.buttonStyle(.bordered)
+                Button("Play \(attempt.spoken) and control all seats") { table = coach.explore() }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding().frame(maxWidth: .infinity, alignment: .leading)
+        .background(paper, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var result: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Auction complete").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            if let contract = auction.contract {
+                let bid = AuctionCall.bid(contract.level, contract.trump)
+                let extra = contract.doubling == .undoubled ? "" : (contract.doubling == .doubled ? " doubled" : " redoubled")
+                HStack {
+                    callLabel(bid)
+                    Text("by \(contract.declarer.name)\(extra)")
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(bid.spoken)\(extra) by \(contract.declarer.name)")
+                Text("\(contract.target) tricks needed · \(contract.lead.name) leads")
+            } else {
+                Text("Passed out. All four players passed, so neither side scores.")
+            }
+            if table == nil {
+                DisclosureGroup("Review South’s calls") {
+                    ForEach(coach.review.indices, id: \.self) { index in
+                        let step = coach.review[index]
+                        Text(step.call.spoken).font(.headline).padding(.top, 8)
+                        Text(step.reason)
+                    }
+                }
+            }
+        }.padding().background(paper, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var controls: some View {
+        VStack(spacing: 12) {
+            Button("Restart auction") {
+                resetCount += 1
+                if table != nil { table?.restart() } else { coach.restart() }
+            }.buttonStyle(.bordered)
+            Button("Next deal") {
+                resetCount += 1
+                if table != nil { table = FreeAuction.deal() } else { coach = AuctionPractice.deal() }
+            }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+        }.frame(maxWidth: .infinity)
     }
 }
