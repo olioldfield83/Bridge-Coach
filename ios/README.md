@@ -150,3 +150,15 @@ The teaching baseline is section C.3 of [Standard English Modern Acol](https://w
 - The generator skips many borderline hands. It does not teach penalty conversions, balancing doubles, negative doubles, intervening bids after a double or the actual rebid.
 
 At the bidding milestone after PR #16, check the spoken label for X, zero-point responses, jump levels, feedback on passing and retry in both positions.
+
+## Full auctions
+
+**Guided South** deals fresh boards and selects a sequence the existing teaching rules can finish. You see South’s hand and the calls so far. Choose a call, read the explanation, then continue with the coach’s call or retry. If you prefer your own call, switch to controlling all seats from that exact point on the same deal. No further automatic advice is given in that mode. The guided review shows the calls made on the coached line.
+
+The partnership exercises cover selected suit raises, weak twos, no-trump invitations, natural takeouts, Stayman and major fits. For example, after Stayman over 1NT, invite with 11–12 points and accept with 14. Selected competitive boards start with an opponent opening, followed by a simple overcall or a takeout double and a limited reply. Opponents otherwise pass by assumption. The coach filters out unsupported sequences including slam exploration and further interference. Its recommendation is one teaching line and other legal choices may be reasonable.
+
+**All four seats** deals an unrestricted board. Bid each hand in turn through seven no trumps, with doubles and redoubles when legal. Changing the mode with the picker starts a fresh board. Restart keeps the current board and vulnerability and goes back to the dealer. Everything is in memory on the device.
+
+The auction engine handles in-turn calls, including four opening passes, three consecutive passes after a bid, and the first player of the winning partnership to name the final strain. See the [EBU law book](https://www.ebu.co.uk/documents/laws-and-ethics/laws/law-book-2017-ebu.pdf), definitions and Laws 17–22. Results show the contract, declarer, opening leader and tricks required. No play result or score is assumed.
+
+At the bidding milestone after PR #16, cover a guided auction with multiple South decisions, an alternative continued manually, four passes, a doubled contract, restart and a new board. Check auction order, VoiceOver, large text and both appearances on iPhone and iPad.
