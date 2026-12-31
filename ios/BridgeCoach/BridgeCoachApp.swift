@@ -83,6 +83,7 @@ private struct HomeView: View {
     @State private var settings = false
     @State private var showingDeal = false
     @State private var course = CourseProgress()
+    @State private var showingLeads = false
     @State private var showingCourse = false
     @State private var practisingBids = false
     @State private var practisingResponses = false
@@ -202,6 +203,12 @@ private struct HomeView: View {
                         .padding(.vertical, 6)
                     }
                 }
+                Section("Card play") {
+                    Button { showingLeads = true } label: {
+                        Label("Opening lead practice", systemImage: "arrow.up.right")
+                            .frame(minHeight: 44)
+                    }
+                }
                 Section {
                     ForEach(Lesson.samples) { lesson in
                         NavigationLink(value: lesson.topic) {
@@ -261,6 +268,9 @@ private struct HomeView: View {
         }
         .sheet(isPresented: $practisingAuctions) {
             FullAuctionView().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $showingLeads) {
+            LeadTrainer().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -1409,5 +1419,82 @@ private struct CourseRound: View {
             return rankName(prefix) + " of " + suit.name.lowercased()
         }
         return prefix + " " + suit.name.lowercased()
+    }
+}
+
+private extension Card {
+    var face: String { (rank == .ten ? "10" : rank.symbol) + suit.symbol }
+    var spoken: String { rankName(rank.symbol) + " of " + suit.name.lowercased() }
+}
+
+private struct CardChoices: View {
+    let cards: [Card]
+    let legal: [Card]
+    let choose: (Card) -> Void
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: size.isAccessibilitySize ? 100 : 54))], spacing: 8) {
+            ForEach(cards, id: \.self) { card in
+                Button { choose(card) } label: {
+                    Text(card.face).font(.title3.bold()).foregroundStyle(card.suit.ink)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(paper, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary)
+                        }
+                }
+                .buttonStyle(.plain).accessibilityLabel(card.spoken)
+                .disabled(!legal.contains(card)).opacity(legal.contains(card) ? 1 : 0.45)
+            }
+        }
+    }
+}
+
+private struct LeadTrainer: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var round = LeadPractice.deal()
+    @AccessibilityFocusState private var feedback: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("South plays \(round.game.spoken)").font(.title.bold()).id("top")
+                        HoldingView(title: "West · Your hand", holding: Suit.allCases.map {
+                            round.hand.ranks(in: $0).map(\.symbol).joined()
+                        })
+                        let suit = round.advice.card.suit
+                        Text("You’ve chosen to lead \(suit.name.lowercased()). Which card?").font(.headline)
+                        let candidates = round.hand.cards.filter { $0.suit == suit }
+                        CardChoices(cards: candidates, legal: round.answer == nil ? candidates : []) { round.choose($0) }
+                        if let answer = round.answer {
+                            let best = round.advice.card
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(answer == best ? "Well led" : "Review your lead").font(.title2.bold())
+                                    .accessibilityFocused($feedback)
+                                Text("Your lead · \(answer.spoken)")
+                                Text("Recommended · \(best.spoken)").bold()
+                                Text(round.advice.reason)
+                                Button("Try again") { round.retry(); scroll.scrollTo("top", anchor: .top) }
+                                    .buttonStyle(.bordered)
+                            }
+                            .id("review").onAppear {
+                                scroll.scrollTo("review", anchor: .top)
+                                feedback = true
+                            }
+                        }
+                        Button("Next hand") { round = LeadPractice.deal(); scroll.scrollTo("top", anchor: .top) }
+                            .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                        DisclosureGroup("Our lead agreements") {
+                            Text("Lead the top of a sequence. Against no trumps use fourth highest from length headed by an honour without a sequence. Against suits use ace from ace–king, king from king–queen and high from two small cards.")
+                        }
+                    }.padding().frame(maxWidth: 620)
+                }.background(Color(uiColor: .systemGroupedBackground))
+            }
+            .navigationTitle("Opening leads").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
     }
 }

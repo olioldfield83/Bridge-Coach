@@ -180,3 +180,7 @@ The partnership exercises cover selected suit raises, weak twos, no-trump invita
 The auction engine handles in-turn calls, including four opening passes, three consecutive passes after a bid, and the first player of the winning partnership to name the final strain. See the [EBU law book](https://www.ebu.co.uk/documents/laws-and-ethics/laws/law-book-2017-ebu.pdf), definitions and Laws 17–22. Results show the contract, declarer, opening leader and tricks required. No play result or score is assumed.
 
 At the bidding milestone after PR #16, cover a guided auction with multiple South decisions, an alternative continued manually, four passes, a doubled contract, restart and a new board. Check auction order, VoiceOver, large text and both appearances on iPhone and iPad.
+
+## Opening lead practice
+
+In Card play, choose the opening card as West against South’s 3NT, four hearts or four spades. The exercise gives the suit to isolate card selection. Only West’s cards, the given suit and the contract inform the answer. Ambiguous holdings are filtered out. Try again preserves the hand and Next hand deals a new one. The contract is set on a random deal with 25–29 points between North and South and either two balanced hands for 3NT or a major fit with at least four trumps in South. No auction or makeability is assumed.
