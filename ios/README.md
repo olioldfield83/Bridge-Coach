@@ -184,3 +184,11 @@ At the bidding milestone after PR #16, cover a guided auction with multiple Sout
 ## Opening lead practice
 
 In Card play, choose the opening card as West against South’s 3NT, four hearts or four spades. The exercise gives the suit to isolate card selection. Only West’s cards, the given suit and the contract inform the answer. Ambiguous holdings are filtered out. Try again preserves the hand and Next hand deals a new one. The contract is set on a random deal with 25–29 points between North and South and either two balanced hands for 3NT or a major fit with at least four trumps in South. No auction or makeability is assumed.
+
+## Declarer table
+
+Open Card play → Declarer play. Choose New deal for a fresh 3NT, four hearts or four spades. These are undoubled practice contracts with South declaring and randomly assigned vulnerability. The same game filters as in opening leads apply. The board is independent of the auction trainer.
+
+West leads before dummy appears. Play North and South through 13 tricks. Cards that cannot be played are disabled. Each completed trick stays visible until Next trick. Replay preserves the deal, vulnerability and opening lead. North–South receives the raw duplicate score.
+
+The defenders lead using the opening-lead agreements where available, otherwise from length, then try to win cheaply unless partner is winning. They only use their own cards and public play. These are simple practice opponents. There is no claim of optimal defence or guaranteed makeability.
