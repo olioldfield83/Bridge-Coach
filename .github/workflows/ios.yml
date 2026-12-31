@@ -1,0 +1,27 @@
+name: Bridge Coach iOS
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: xcodebuild -version && swift --version
+      - name: Test the offline exercises
+        run: swift test --package-path ios/BridgeCore
+      - name: Build the universal simulator app
+        run: |
+          xcodebuild -project ios/BridgeCoach.xcodeproj -scheme BridgeCoach \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
