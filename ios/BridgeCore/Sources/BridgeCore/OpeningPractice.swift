@@ -31,7 +31,7 @@ public enum OpeningBid: Hashable, Sendable {
     }
 }
 
-private extension Suit {
+extension Suit {
     var sign: String {
         switch self {
         case .spades: "♠"

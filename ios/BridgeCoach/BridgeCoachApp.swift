@@ -83,6 +83,7 @@ private struct HomeView: View {
     @State private var settings = false
     @State private var showingDeal = false
     @State private var practisingBids = false
+    @State private var practisingResponses = false
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.colorScheme) private var scheme
 
@@ -111,6 +112,19 @@ private struct HomeView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Opening bid practice").font(.headline)
                                 Text("Unlimited hands with feedback").font(.subheadline)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                    Button {
+                        practisingResponses = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrowshape.turn.up.left")
+                                .font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Respond to partner").font(.headline)
+                                Text("Practise your first response").font(.subheadline)
                             }
                         }
                         .padding(.vertical, 6)
@@ -156,7 +170,10 @@ private struct HomeView: View {
             DealView().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $practisingBids) {
-            OpeningPracticeView().tint(scheme == .dark ? Color.mint : felt)
+            BidPracticeView<OpeningPractice>().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $practisingResponses) {
+            BidPracticeView<ResponsePractice>().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -625,10 +642,62 @@ private struct EvaluationView: View {
 }
 #endif
 
-private struct OpeningPracticeView: View {
+private protocol PracticeCall: Hashable {
+    static var pass: Self { get }
+    var title: String { get }
+    var spoken: String { get }
+}
+
+extension OpeningBid: PracticeCall {}
+extension ResponseBid: PracticeCall {}
+
+private protocol BidRound {
+    associatedtype Call: PracticeCall
+    static var title: String { get }
+    static var question: String { get }
+    static var agreements: String { get }
+    static func deal() -> Self
+    var hand: Hand { get }
+    var partnerBid: OpeningBid? { get }
+    var choices: [Call] { get }
+    var answer: Call? { get }
+    var recommended: Call { get }
+    var alternative: Call? { get }
+    func feedback(for bid: Call) -> String
+    mutating func choose(_ bid: Call)
+    mutating func retry()
+}
+
+extension OpeningPractice: BidRound {
+    fileprivate static var title: String { "Opening bid practice" }
+    fileprivate static var question: String { "What do you open?" }
+    fileprivate static var agreements: String {
+        "Four-card majors. With 12–14 balanced, open 1NT unless a five-card major contains an ace, king or queen. Open 2NT with 20–22 balanced. Two clubs is strong. Weak twos in diamonds, hearts and spades show 5–9 points and a good six-card suit. This drill skips longer pre-empts and some hands needing more judgement."
+    }
+    fileprivate var partnerBid: OpeningBid? { nil }
+    fileprivate var choices: [OpeningBid] { OpeningBid.choices }
+    fileprivate var recommended: OpeningBid { advice.recommended }
+    fileprivate var alternative: OpeningBid? { advice.alternative }
+    fileprivate func feedback(for bid: OpeningBid) -> String { advice.feedback(for: bid) }
+}
+
+extension ResponsePractice: BidRound {
+    fileprivate static var title: String { "Respond to partner" }
+    fileprivate static var question: String { "What do you respond?" }
+    fileprivate static var agreements: String {
+        "Four-card majors. Raise a major with four trumps and 6–9, 10–12 or 13–15 points to the two, three or four level. New suits need six points at the one level or ten at the two level. Over 12–14 1NT, invite with 11–12 and bid game with 13–15. Stayman asks about four-card majors. No transfers. Over 20–22 2NT, three clubs is Stayman. Over strong two clubs we always use two diamonds waiting. Other two-level suit openings are weak."
+    }
+    fileprivate var partnerBid: OpeningBid? { advice.opening }
+    fileprivate var choices: [ResponseBid] { ResponseBid.choices(over: advice.opening) }
+    fileprivate var recommended: ResponseBid { advice.recommended }
+    fileprivate var alternative: ResponseBid? { nil }
+    fileprivate func feedback(for bid: ResponseBid) -> String { advice.feedback(for: bid) }
+}
+
+private struct BidPracticeView<Round: BidRound>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var size
-    @State private var exercise = OpeningPractice.deal()
+    @State private var exercise = Round.deal()
     @State private var number = 1
     @AccessibilityFocusState private var focus: Focus?
 
@@ -644,11 +713,30 @@ private struct OpeningPracticeView: View {
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityFocused($focus, equals: .hand)
                             .id("start")
-                        Text("You deal. Neither side is vulnerable.")
+                        if let opening = exercise.partnerBid {
+                            let red = opening.title.contains("♥") || opening.title.contains("♦")
+                            let layout = size >= .xxLarge
+                                ? AnyLayout(VStackLayout(alignment: .leading))
+                                : AnyLayout(HStackLayout())
+                            layout {
+                                Text("North opens")
+                                Text(opening.title)
+                                    .foregroundStyle(red ? ruby : Color.primary)
+                                    .padding(6)
+                                    .background(paper, in: RoundedRectangle(cornerRadius: 6))
+                                Text("East passes")
+                            }
+                            .font(.headline)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("North opens \(opening.spoken). East passes.")
+                        } else {
+                            Text("You deal.")
+                        }
+                        Text("Neither side is vulnerable.").font(.subheadline)
                         HoldingView(title: "Your hand", holding: Suit.allCases.map {
                             exercise.hand.ranks(in: $0).map(\.symbol).joined()
                         })
-                        Text("What do you open?").font(.headline)
+                        Text(Round.question).font(.headline)
                         bids
                         if let answer = exercise.answer {
                             feedback(answer)
@@ -668,7 +756,7 @@ private struct OpeningPracticeView: View {
                             .buttonStyle(.bordered)
                         }
                         Button {
-                            exercise = OpeningPractice.deal()
+                            exercise = Round.deal()
                             number += 1
                             scroll.scrollTo("start", anchor: .top)
                             focus = .hand
@@ -678,7 +766,7 @@ private struct OpeningPracticeView: View {
                         }
                         .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
                         DisclosureGroup("Our Acol agreements") {
-                            Text("Four-card majors. With 12–14 balanced, open 1NT unless a five-card major contains an ace, king or queen. Open 2NT with 20–22 balanced. Two clubs is strong. Weak twos in diamonds, hearts and spades show 5–9 points and a good six-card suit. This drill skips longer pre-empts and some hands needing more judgement.")
+                            Text(Round.agreements)
                                 .font(.subheadline).padding(.vertical, 8)
                         }
                     }
@@ -686,7 +774,7 @@ private struct OpeningPracticeView: View {
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
             }
-            .navigationTitle("Opening bid practice")
+            .navigationTitle(Round.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
@@ -696,7 +784,7 @@ private struct OpeningPracticeView: View {
         let count = size.isAccessibilitySize ? 1 : (size >= .xxLarge ? 3 : 5)
         return VStack(spacing: 10) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count)) {
-                ForEach(OpeningBid.choices.filter { $0 != .pass }, id: \.self) { bid in
+                ForEach(exercise.choices.filter { $0 != .pass }, id: \.self) { bid in
                     bidButton(bid)
                 }
             }
@@ -704,7 +792,7 @@ private struct OpeningPracticeView: View {
         }
     }
 
-    private func bidButton(_ bid: OpeningBid) -> some View {
+    private func bidButton(_ bid: Round.Call) -> some View {
         let red = bid.title.contains("♥") || bid.title.contains("♦")
         let selected = exercise.answer == bid
         return Button {
@@ -726,22 +814,21 @@ private struct OpeningPracticeView: View {
         .disabled(exercise.answer != nil)
     }
 
-    private func feedback(_ bid: OpeningBid) -> some View {
-        let advice = exercise.advice
-        let value = advice.evaluation
-        let heading = bid == advice.recommended ? "Well bid" :
-            (bid == advice.alternative ? "Reasonable choice" : "Review your bid")
+    private func feedback(_ bid: Round.Call) -> some View {
+        let value = HandEvaluation(exercise.hand)
+        let heading = bid == exercise.recommended ? "Well bid" :
+            (bid == exercise.alternative ? "Reasonable choice" : "Review your bid")
         return VStack(alignment: .leading, spacing: 12) {
             Text(heading).font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($focus, equals: .feedback)
             Text("Your bid · " + bid.spoken)
-            Text("Recommended · " + advice.recommended.spoken).font(.headline)
+            Text("Recommended · " + exercise.recommended.spoken).font(.headline)
             Divider()
             Text("\(value.highCardPoints) high card points · " + (value.isBalanced ? "Balanced" : "Unbalanced"))
                 .font(.headline)
             Text("Shape · " + value.shape.map { String($0) }.joined(separator: "–"))
-            Text(advice.feedback(for: bid))
+            Text(exercise.feedback(for: bid))
         }
         .padding().frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))

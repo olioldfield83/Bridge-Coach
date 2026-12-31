@@ -2,7 +2,7 @@ import BridgeCore
 import Testing
 
 // Original holdings in spade, heart, diamond, club order.
-private func holding(_ text: String) throws -> Hand {
+func holding(_ text: String) throws -> Hand {
     let groups = text.split(separator: " ")
     try #require(groups.count == 4)
     var cards: [Card] = []

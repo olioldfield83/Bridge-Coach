@@ -97,3 +97,16 @@ The baseline is [Standard English Modern Acol](https://www.ebu.co.uk/documents/l
 - The drill samples passes less frequently to give more practice with active bids. The generator skips seven-card or longer suits, unbalanced hands with 20+ points or at most four basic losers, and weak six-card hands below the Rule of 20 outside the weak-two filter. It does not model every strong hand, pre-empt or position.
 
 For manual review, check an incorrect bid and a retry, skip an unanswered hand and close the drill. Confirm that answers stay hidden on the next deal and guided progress is unchanged. Repeat with large text, VoiceOver and both appearance modes.
+
+## Respond to partner
+
+North deals and opens using the existing opening rules. East is assumed to pass. The exercise displays South’s hand and the auction. Advice uses only those two inputs. No other hands or history are saved. The response options depend on the auction, so they do not give away the answer. As in opening practice, the first selection locks until retry or a new deal.
+
+These are introductory partnership agreements. [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf) informs the natural suit choices, including five hearts for 1♠–2♥. The drill uses simplified point ranges, natural takeouts without transfers and original explanations.
+
+- After one of a suit, normally respond with six points. Use four-card support and 6–9, 10–12 or 13–15 points for major raises to two, three or game. Look for a new suit before raising a minor. Use ten points as a conservative threshold for changing suit at the two level. A limited 1NT response can cover hands with no suitable cheap bid.
+- After 12–14 1NT, use Stayman with a four-card major and at least 11 points. Without a major, invite with 11–12 balanced and bid game with 13–15. Weak two-level takeouts are natural. Show a single five-card major with game values at the three level.
+- After 20–22 2NT, use three clubs for Stayman. Skip borderline 3–4 point hands. Over strong two clubs, this partnership uses two diamonds waiting on every hand. With weak support hands opposite a weak two, practise obstructive raises based on combined trump length.
+- The trainer filters out unsupported decisions such as slam exploration, invitational five-card majors over 1NT and many distributional exceptions. It does not simulate interference or partner’s rebid. Different partnerships can legitimately choose other calls.
+
+At the bidding milestone, include both practice screens in regression testing. Check first-response legality, natural takeouts, retry and next-hand behaviour, VoiceOver auction announcements, large text, red suits, light and dark modes, and unchanged guided progress.
