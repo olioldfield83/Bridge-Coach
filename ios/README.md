@@ -70,3 +70,7 @@ The result exposes signed raw scores for declarer, North–South and East–West
 For example, with neither side vulnerable, South taking nine tricks in 2NT earns 70 contract points, 30 for the overtrick and 50 for a part-score. In 3NT the same nine tricks earn 100 contract points and a 300 game bonus. The additional trick only counts towards game when bid.
 
 The calculations follow [WBF Law 77](https://www.worldbridge.org/wp-content/uploads/2016/12/2017LawsofDuplicateBridge-paginated.pdf#page=58). The implementation, test scenarios and explanation are original. Run the BridgeCore tests above to check scoring and integration with completed boards.
+
+## Offline solver research
+
+The [double-dummy feasibility review](Research/OfflineSolver.md) records the licence, standalone test results and open iOS questions. The research files are outside the shipping app. No solver installation is needed to build or use Bridge Coach.
