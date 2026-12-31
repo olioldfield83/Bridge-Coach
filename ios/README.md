@@ -28,6 +28,12 @@ For manual checks, use Airplane Mode on a device, retry each question, switch to
 
 ## Roadmap
 
-Next, build typed cards, dealing and evaluation before replacing the sample questions with generated drills. Full games, history, StoreKit, artwork and distribution setup are later work.
+Next, build hand evaluation before replacing the sample questions with generated drills. Full games, history, StoreKit, artwork and distribution setup are later work.
 
 Later enhancement — let the learner select a photo of a hand, recognise cards on device, correct the detected cards, confirm seat and auction, then request advice from the same offline rules. This build requests no camera or photo permissions.
+
+## Deal a hand
+
+From Home, open **Deal a hand**. The first board starts with North dealing and South selected. Switch through all four seats, then return to South to confirm the same cards remain. Each hand has 13 cards, sorted high to low within each suit. A dash means a void. Tap **New deal** to shuffle all 52 cards, rotate the dealer clockwise and keep the selected seat. Closing this screen discards the board.
+
+The explorer is separate from the three fixed questions. It does not yet grade random hands. The package tests cover deck completeness, invalid hands, clockwise distribution, repeatable shuffle inputs and 1,000 shuffled boards.

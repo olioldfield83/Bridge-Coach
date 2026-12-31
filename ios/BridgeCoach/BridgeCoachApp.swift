@@ -16,6 +16,7 @@ struct BridgeCoachApp: App {
 private struct HomeView: View {
     @State private var selection: Lesson.Topic?
     @State private var settings = false
+    @State private var showingDeal = false
     @AppStorage("appearance") private var appearance = "System"
 
     var body: some View {
@@ -31,6 +32,11 @@ private struct HomeView: View {
                     .foregroundStyle(.white)
                     .padding(.vertical, 12)
                     .listRowBackground(felt)
+                }
+                Section("Explore") {
+                    Button("Deal a hand", systemImage: "suit.club.fill") {
+                        showingDeal = true
+                    }
                 }
                 Section("Practise") {
                     ForEach(Lesson.samples) { lesson in
@@ -54,6 +60,9 @@ private struct HomeView: View {
                 ContentUnavailableView("Choose an exercise", systemImage: "suit.spade.fill",
                                        description: Text("Select a topic in the sidebar to begin."))
             }
+        }
+        .sheet(isPresented: $showingDeal) {
+            DealView()
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -90,7 +99,10 @@ private struct ExerciseView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(lesson.title).font(.system(.title, design: .serif, weight: .bold))
                     Text(lesson.situation)
-                    HoldingView(lesson: lesson)
+                    HoldingView(
+                        title: lesson.topic == .lead ? "West · Your hand" : "South · Starting hand",
+                        holding: lesson.holding
+                    )
                     Text(lesson.question).font(.headline)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 88))]) {
                         ForEach(lesson.choices.indices, id: \.self) { index in
@@ -160,27 +172,83 @@ private func rankName(_ rank: String) -> String {
 }
 
 private struct HoldingView: View {
-    let lesson: Lesson
+    let title: String
+    let holding: [String]
     private let symbols = ["♠", "♥", "♦", "♣"]
     private let suits = ["Spades", "Hearts", "Diamonds", "Clubs"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(lesson.topic == .lead ? "West · Your hand" : "South · Starting hand")
+            Text(title)
                 .font(.subheadline.bold()).foregroundStyle(.white)
-            ForEach(lesson.holding.indices, id: \.self) { i in
-                let ranks = lesson.holding[i].map { String($0) }
+            ForEach(holding.indices, id: \.self) { i in
+                let ranks = holding[i].map { String($0) }
                 HStack(alignment: .firstTextBaseline) {
                     Text(symbols[i]).foregroundStyle(i == 1 || i == 2 ? Color(red: 0.75, green: 0.04, blue: 0.14) : .black)
-                    Text(ranks.map { $0 == "T" ? "10" : $0 }.joined(separator: "  "))
+                    Text(ranks.isEmpty ? "—" : ranks.map { $0 == "T" ? "10" : $0 }.joined(separator: "  "))
                         .foregroundStyle(.black)
                 }
                 .font(.system(.title2, design: .serif, weight: .semibold))
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(red: 1, green: 0.99, blue: 0.94), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(suits[i] + ", " + ranks.map(rankName).joined(separator: ", "))
+                .accessibilityLabel(suits[i] + ", " + (ranks.isEmpty ? "void" : ranks.map(rankName).joined(separator: ", ")))
             }
         }.padding().background(felt, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+private extension Seat {
+    var name: String {
+        switch self {
+        case .north: "North"
+        case .east: "East"
+        case .south: "South"
+        case .west: "West"
+        }
+    }
+}
+
+private struct DealView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var board = Deal.random()
+    @State private var seat = Seat.south
+    @State private var number = 1
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Deal \(number) · \(board.dealer.name) deals")
+                        .font(.headline)
+                    Text("Change seats to see the other hands in this deal.")
+                    Picker("View hand", selection: $seat) {
+                        ForEach(Seat.allCases, id: \.self) { position in
+                            Text(position.name).tag(position)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    HoldingView(
+                        title: seat.name,
+                        holding: Suit.allCases.map { suit in
+                            board[seat].ranks(in: suit).map(\.symbol).joined()
+                        }
+                    )
+                    Button {
+                        board = Deal.random(dealer: board.dealer.next)
+                        number += 1
+                    } label: {
+                        Label("New deal", systemImage: "shuffle")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding().frame(maxWidth: 620)
+            }
+            .navigationTitle("Deal a hand")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
     }
 }
