@@ -1,6 +1,24 @@
 # Bridge Coach for iPhone and iPad
 
-This is the first offline build. The SwiftUI app links the local BridgeCore package. There are three fixed, original practice questions, one each for opening bids, opening leads and declarer play. Each answer gives written feedback. Only the appearance preference survives relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
+The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Only the appearance preference survives relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
+
+## Acol course
+
+Open **Acol course** on the home screen. The 12 lessons each contain ten original exercises with three choices and an explanation. There are 110 distinct starting hands and ten questions about reading auctions. These are separate from the three starter questions and the random trainers.
+
+| Lessons | Focus |
+| --- | --- |
+| 1–2 | Count high card points, recognise shape and use the Rule of 20 |
+| 3–6 | Open, respond to a weak no trump or a suit, and choose a rebid |
+| 7–9 | Weigh vulnerability, decide when to double and respond to a takeout double |
+| 10 | Identify declarer, leader, legal calls and trick targets |
+| 11–12 | Choose an opening lead and plan individual declarer decisions |
+
+The course uses our stated Acol agreements. These are practice choices that can vary between partnerships. All examples and explanations were created for this app. No external lesson bank, images, recordings or player data are included. The written answer key for lessons 1–9 is checked against the same BridgeCore rules used in random practice.
+
+Use the question menu to revisit any exercise. Reopening a lesson starts at its first unanswered question, or question one if complete. Review uses a snapshot of missed questions so correcting an answer cannot move the next question out of reach. The latest answer determines review status. Progress is specific to the current window, clears on relaunch and is independent of the starter questions.
+
+See [Bidding milestone testing](BIDDING-MILESTONE.md) for the combined review of the course and trainers.
 
 ## Run in Xcode
 
@@ -24,7 +42,7 @@ xcodebuild -project ios/BridgeCoach.xcodeproj -scheme BridgeCoach \
 
 The package tests run separately from the app scheme. They check topic coverage, the answer key, holdings, explanations and retry behaviour. CI runs both commands. It does not boot a simulator.
 
-For manual checks, use Airplane Mode on a device, retry each question, switch topics and check that feedback resets. In Settings try System, Light and Dark. Check large text, VoiceOver suit and rank announcements, rotation and compact iPad windows. The answer key is 1NT, king of spades and queen of hearts.
+For manual checks, use Airplane Mode on a device, retry each question, switch topics and check that feedback resets. In Settings try System, Light and Dark. Check large text, VoiceOver suit and rank announcements, rotation and compact iPad windows. The starter answer key is 1NT, king of spades and queen of hearts.
 
 ## Roadmap
 
