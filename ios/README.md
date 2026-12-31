@@ -83,3 +83,17 @@ The home screen offers a random deal and a guided session. Each topic counts onc
 - On iPad, start from the detail pane. Switch topics in the sidebar, hide it, rotate and try a narrow window. Check that the next question skips answered topics. Open a random deal and dismiss it without changing the session count.
 - Try Light, Dark, VoiceOver and the largest text sizes. Verify the hand reads in suit order, voids are announced, red suits remain legible and feedback is announced. Check that answer buttons stack and the seat control becomes a menu at larger sizes.
 - Reveal a count and switch seats. The evaluation should disappear. Reveal it again, then choose **New deal**. Verify the seat stays selected, the dealer rotates and the view returns to the new hand.
+
+## Opening bid practice
+
+Choose **Opening bid practice** on Home for a fresh hand. South deals and neither side is vulnerable. Select Pass or any opening at the one or two level. Feedback explains the choice and shows points and shape. **Try again** keeps the cards. **Next hand** deals another exercise. This independent drill does not change the guided session counter or save any answers.
+
+The baseline is [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf), sections 1.1, 1.3, 2.1 and 2.10.4. The explanations and test holdings are original. These are practice agreements and judgement calls can vary.
+
+- Balanced 12–14 opens 1NT. With five hearts or spades, prefer the major when it has an ace, king or queen. Recognise the other choice as an alternative. Balanced 15–19 starts with a suit, 20–22 with 2NT and 23+ with artificial 2♣.
+- Open the longest suit. With two equal suits prefer the higher, except with four of each major where hearts come first. For 4–4–4–1 use the singleton to choose a rebiddable sequence.
+- At 9–11 points use the Rule of 20 and check whether the two longest suits contain more than half the points. Treat Pass and the suit bid as alternatives when the total reaches 20.
+- Weak twos use six diamonds, hearts or spades, 5–9 points, two of the top three honours and no side suit of four or more. This is a conservative teaching filter.
+- The drill samples passes less frequently to give more practice with active bids. The generator skips seven-card or longer suits, unbalanced hands with 20+ points or at most four basic losers, and weak six-card hands below the Rule of 20 outside the weak-two filter. It does not model every strong hand, pre-empt or position.
+
+For manual review, check an incorrect bid and a retry, skip an unanswered hand and close the drill. Confirm that answers stay hidden on the next deal and guided progress is unchanged. Repeat with large text, VoiceOver and both appearance modes.

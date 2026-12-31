@@ -82,6 +82,7 @@ private struct HomeView: View {
     @State private var session = PracticeSession()
     @State private var settings = false
     @State private var showingDeal = false
+    @State private var practisingBids = false
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.colorScheme) private var scheme
 
@@ -99,6 +100,21 @@ private struct HomeView: View {
                     .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                }
+                Section {
+                    Button {
+                        practisingBids = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "bubble.left.and.bubble.right")
+                                .font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Opening bid practice").font(.headline)
+                                Text("Unlimited hands with feedback").font(.subheadline)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
                 }
                 Section {
                     ForEach(Lesson.samples) { lesson in
@@ -138,6 +154,9 @@ private struct HomeView: View {
         .tint(scheme == .dark ? Color.mint : felt)
         .sheet(isPresented: $showingDeal) {
             DealView().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $practisingBids) {
+            OpeningPracticeView().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -605,3 +624,126 @@ private struct EvaluationView: View {
     HomeView().dynamicTypeSize(.accessibility3)
 }
 #endif
+
+private struct OpeningPracticeView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var exercise = OpeningPractice.deal()
+    @State private var number = 1
+    @AccessibilityFocusState private var focus: Focus?
+
+    private enum Focus: Hashable { case hand, feedback }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("Hand \(number) · You’re South")
+                            .font(.system(.title2, design: .serif, weight: .bold))
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($focus, equals: .hand)
+                            .id("start")
+                        Text("You deal. Neither side is vulnerable.")
+                        HoldingView(title: "Your hand", holding: Suit.allCases.map {
+                            exercise.hand.ranks(in: $0).map(\.symbol).joined()
+                        })
+                        Text("What do you open?").font(.headline)
+                        bids
+                        if let answer = exercise.answer {
+                            feedback(answer)
+                                .id("review")
+                                .onAppear {
+                                    scroll.scrollTo("review", anchor: .top)
+                                    focus = .feedback
+                                }
+                            Button {
+                                exercise.retry()
+                                scroll.scrollTo("start", anchor: .top)
+                                focus = .hand
+                            } label: {
+                                Label("Try again", systemImage: "arrow.counterclockwise")
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        Button {
+                            exercise = OpeningPractice.deal()
+                            number += 1
+                            scroll.scrollTo("start", anchor: .top)
+                            focus = .hand
+                        } label: {
+                            Label("Next hand", systemImage: "shuffle")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                        DisclosureGroup("Our Acol agreements") {
+                            Text("Four-card majors. With 12–14 balanced, open 1NT unless a five-card major contains an ace, king or queen. Open 2NT with 20–22 balanced. Two clubs is strong. Weak twos in diamonds, hearts and spades show 5–9 points and a good six-card suit. This drill skips longer pre-empts and some hands needing more judgement.")
+                                .font(.subheadline).padding(.vertical, 8)
+                        }
+                    }
+                    .padding().frame(maxWidth: 620)
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+            }
+            .navigationTitle("Opening bid practice")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+
+    private var bids: some View {
+        let count = size.isAccessibilitySize ? 1 : (size >= .xxLarge ? 3 : 5)
+        return VStack(spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count)) {
+                ForEach(OpeningBid.choices.filter { $0 != .pass }, id: \.self) { bid in
+                    bidButton(bid)
+                }
+            }
+            bidButton(.pass)
+        }
+    }
+
+    private func bidButton(_ bid: OpeningBid) -> some View {
+        let red = bid.title.contains("♥") || bid.title.contains("♦")
+        let selected = exercise.answer == bid
+        return Button {
+            exercise.choose(bid)
+        } label: {
+            Text(bid.title)
+                .font(.headline)
+                .foregroundStyle(red ? ruby : Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(paper, in: RoundedRectangle(cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(selected ? Color.primary : Color.gray, lineWidth: selected ? 3 : 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(bid.spoken)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .disabled(exercise.answer != nil)
+    }
+
+    private func feedback(_ bid: OpeningBid) -> some View {
+        let advice = exercise.advice
+        let value = advice.evaluation
+        let heading = bid == advice.recommended ? "Well bid" :
+            (bid == advice.alternative ? "Reasonable choice" : "Review your bid")
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(heading).font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($focus, equals: .feedback)
+            Text("Your bid · " + bid.spoken)
+            Text("Recommended · " + advice.recommended.spoken).font(.headline)
+            Divider()
+            Text("\(value.highCardPoints) high card points · " + (value.isBalanced ? "Balanced" : "Unbalanced"))
+                .font(.headline)
+            Text("Shape · " + value.shape.map { String($0) }.joined(separator: "–"))
+            Text(advice.feedback(for: bid))
+        }
+        .padding().frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
