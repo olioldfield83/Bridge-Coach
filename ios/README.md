@@ -28,7 +28,7 @@ For manual checks, use Airplane Mode on a device, retry each question, switch to
 
 ## Roadmap
 
-The next step is legal card play and trick evaluation. Full games, history, StoreKit, artwork and distribution setup are later work.
+The next step is duplicate scoring. Full games, history, StoreKit, artwork and distribution setup are later work.
 
 Later enhancement — let the learner select a photo of a hand, recognise cards on device, correct the detected cards, confirm seat and auction, then request advice from the same offline rules. This build requests no camera or photo permissions.
 
@@ -45,3 +45,18 @@ Open **Deal a hand** and count the honours before tapping **Check my count**. Co
 BridgeCore keeps suit lengths in spade, heart, diamond, club order and reports shape longest first. The Rule of 20 is a guideline for borderline hands. A balanced shape alone does not determine a bid. Basic Losing Trick Count assumes a trump fit and gives no extra credit for a singleton king or doubleton queen. No adjusted half-losers or distribution points are added to HCP.
 
 The tests cover the three balanced shapes, unbalanced examples, 19/20/21 totals, short suits, extreme hands and 100 random boards.
+
+## Play a board in BridgeCore
+
+Create a `BoardPlay` with a deal, declarer and optional trump suit (nil for no trumps). The player to declarer's left leads. Use `turn` and `legalCards` to show the next choices and call `play(_:from:)` with the seat holding the card, including dummy. A rejected play leaves the board unchanged. Each completed trick records four plays and its winner. After 13 tricks the turn is nil. The play history lives only in the board value. The deal explorer does not yet expose a playing table.
+
+The package tests cover opening leads, following suit, discards, ruffs, overruffs, dummy, invalid attempts and complete boards in all five strains. They use generated deals and an ordered deck.
+
+## Native release checklist
+
+- Open Settings in Airplane Mode and check the privacy text against actual behaviour. Check the appearance preference survives relaunch. Verify that the archived app contains PrivacyInfo.xcprivacy and inspect Xcode’s privacy report. The manifest declares app-only UserDefaults access for appearance (CA92.1).
+- Before submission, publish a privacy policy with operator and contact details, make it accessible in the app and App Store Connect, and verify the App Privacy answers against the distribution build. Review support correspondence and any diagnostics separately. This checklist covers only the native app.
+- Use original explanations and deals. Keep evidence of authorship or commercial redistribution rights for every lesson, image, font and dependency. Avoid copying published problems, rulebook wording, logos or club materials. Clear the app name and branding in intended markets and avoid implying endorsement.
+- Reassess rights, data flows, retention, UK data protection and storage rules before adding a solver, purchases, progress storage, photo recognition or third-party SDKs. Review any new licence obligations before linking or distributing code.
+
+Reference links for review include [Apple privacy requirements](https://developer.apple.com/app-store/review/guidelines/#privacy), [required reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api), [UK copyright](https://www.gov.uk/copyright) and [UK trade marks](https://www.gov.uk/search-for-trademark).
