@@ -4,7 +4,7 @@ public enum AdvancedPosition: CaseIterable, Sendable {
     case denyMajors, showHearts, showSpades
     case overHeart, overSpade
     case askHearts, askClubs
-    case aces, kings, quantitative
+    case keyCards, sideKings, quantitative
 
     public var prompt: String {
         switch self {
@@ -15,8 +15,8 @@ public enum AdvancedPosition: CaseIterable, Sendable {
         case .overSpade: "North opens 1♣ and East overcalls 1♠. How do you show your hearts?"
         case .askHearts: "North opens 1♦, you respond 1♠ and North rebids 2♣. Opponents pass. How do you continue towards game?"
         case .askClubs: "North opens 1♥, you respond 1♠ and North rebids 2♦. Opponents pass. How do you continue towards game?"
-        case .aces: "You have agreed spades. North asks with 4NT and East passes. What is your traditional Blackwood reply?"
-        case .kings: "Spades are agreed. North has accounted for all four aces and now asks with 5NT. East passes. Your reply?"
+        case .keyCards: "Spades are agreed. North bids 4NT using Roman Key Card Blackwood (1430). East passes. Your reply?"
+        case .sideKings: "Spades are agreed. After your 1430 reply, North knows all five key cards and the ♠Q are held between you. North bids 5NT for specific kings. East passes. Your reply?"
         case .quantitative: "You opened 1NT (12–14). North raises directly to 4NT. Both opponents pass. Do you accept the slam invitation?"
         }
     }
@@ -31,8 +31,8 @@ public enum AdvancedPosition: CaseIterable, Sendable {
         case .askHearts, .askClubs:
             let fourth: ResponseBid = self == .askHearts ? .suit(2, .hearts) : .suit(3, .clubs)
             return [.bid(fourth), .bid(.suit(2, .spades)), .bid(.noTrump(2)), .bid(.noTrump(3)), .pass]
-        case .aces, .kings:
-            let level = self == .aces ? 5 : 6
+        case .keyCards, .sideKings:
+            let level = self == .keyCards ? 5 : 6
             return Suit.allCases.reversed().map { .bid(.suit(level, $0)) } + [.pass]
         case .quantitative: return [.bid(.suit(5, .clubs)), .bid(.noTrump(6)), .pass]
         }
@@ -111,14 +111,36 @@ public struct AdvancedPractice: Sendable {
                 detail = "You lack a \(fourth.singular) stop. The fourth suit asks for more information, including a possible stop or spade support. " +
                     (position == .askHearts ? "At the two level it forces a reply. With your strength, keep going to game." : "At the three level it forces to game.")
             }
-        case .aces, .kings:
-            guard spades >= 4, (8...18).contains(points), value.shape[3] > 0 else { return nil }
-            let askingAces = position == .aces
-            let count = hand.cards.filter { $0.rank == (askingAces ? Rank.ace : Rank.king) }.count
-            let replies: [Suit] = [.clubs, .diamonds, .hearts, .spades, .clubs]
-            let level = askingAces ? 5 : 6
-            recommended = .bid(.suit(level, replies[count]))
-            detail = "Count \(askingAces ? "aces" : "kings") only. You have \(count). At the \(level) level clubs show zero or four, diamonds one, hearts two and spades three. This is traditional Blackwood."
+        case .keyCards, .sideKings:
+            guard spades >= 4, (8...21).contains(points), value.shape[3] > 0 else { return nil }
+            let reply: Suit
+            if position == .keyCards {
+                let trumps = hand.ranks(in: .spades)
+                let aces = hand.cards.filter { $0.rank == .ace }.count
+                let count = aces + (trumps.contains(.king) ? 1 : 0)
+                let total = "Aces: \(aces). The ♠K " + (trumps.contains(.king) ? "adds one." : "is absent.") +
+                    " Key cards: \(count). "
+                switch count {
+                case 1, 4:
+                    reply = .clubs
+                    detail = total + "In 1430, 5♣ shows one or four."
+                case 0, 3:
+                    reply = .diamonds
+                    detail = total + "In 1430, 5♦ shows zero or three."
+                default:
+                    let queen = trumps.contains(.queen)
+                    reply = queen ? .spades : .hearts
+                    detail = total + "With two or five, " + (queen ? "5♠ shows the ♠Q." : "5♥ denies the ♠Q.")
+                }
+                recommended = .bid(.suit(5, reply))
+            } else {
+                let sideSuits: [Suit] = [.clubs, .diamonds, .hearts]
+                reply = sideSuits.first { hand.ranks(in: $0).contains(.king) } ?? .spades
+                recommended = .bid(.suit(6, reply))
+                detail = "The ♠K already counts as a key card. " + (reply == .spades
+                    ? "You have no side king, so return to 6♠."
+                    : "Show your cheapest side king, the \(reply.sign)K, by bidding 6\(reply.sign).")
+            }
         case .quantitative:
             guard (points == 12 || points == 14), value.shape[0] == 4, value.isBalanced else { return nil }
             recommended = points == 12 ? .pass : .bid(.noTrump(6))
@@ -130,17 +152,17 @@ public struct AdvancedPractice: Sendable {
 
     public static func deal() -> Self {
         // Select the auction first so less frequent shapes also get a turn.
-        let position = AdvancedPosition.allCases.randomElement() ?? .aces
+        let position = AdvancedPosition.allCases.randomElement() ?? .keyCards
         var reserve: AdvancedPractice?
         for _ in 0..<256 {
             let hand = Deal.random(dealer: .south)[.south]
             if let exercise = Self(hand: hand, position: position) { return exercise }
-            if reserve == nil { reserve = Self(hand: hand, position: .aces) }
+            if reserve == nil { reserve = Self(hand: hand, position: .keyCards) }
         }
         if let reserve { return reserve }
         // Keep the drill responsive even when a rare shape fails to turn up.
         // South receives four spades and one ace from this ordered pack.
-        return Self(hand: Deck().deal(dealer: .east)[.south], position: .aces)!
+        return Self(hand: Deck().deal(dealer: .east)[.south], position: .keyCards)!
     }
 
     public mutating func choose(_ call: TakeoutCall) {

@@ -1143,7 +1143,7 @@ extension AdvancedPractice: BidRound {
     fileprivate static var title: String { "Advanced bidding" }
     fileprivate static var question: String { "Choose your call" }
     fileprivate static var agreements: String {
-        "After Stayman, invite on 11–12 and bid game on 13–15. We play natural weak takeouts without transfers. After interference, X is a negative double by responder. The fourth suit asks for more information at the two level and forces to game at the three level. Direct 4NT over 1NT invites slam. After agreement of a suit we use traditional Blackwood. See Acol course lessons 13–16."
+        "After Stayman, invite on 11–12 and bid game on 13–15. We play natural weak takeouts without transfers. After interference, X is a negative double by responder. The fourth suit asks for more information at the two level and forces to game at the three level. Direct 4NT over 1NT invites slam. With spades agreed we play Roman Key Card Blackwood (1430). A follow-up 5NT asks for specific side kings. See Acol course lessons 13–16."
     }
     fileprivate var auction: PracticeAuction { .advanced(position) }
     fileprivate var alternative: TakeoutCall? { nil }

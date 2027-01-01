@@ -34,10 +34,31 @@ import Testing
     #expect(AdvancedPractice(hand: hearts, position: .overSpade)?.recommended == .double)
 }
 
-@Test func blackwoodCountsOnlyTheRequestedHonour() throws {
-    let hand = try holding("A832 A74 A62 A83")
-    #expect(AdvancedPractice(hand: hand, position: .aces)?.recommended == .bid(.suit(5, .clubs)))
-    #expect(AdvancedPractice(hand: hand, position: .kings)?.recommended == .bid(.suit(6, .clubs)))
+@Test func romanKeyCard1430CountsTheTrumpKingAndShowsTheQueen() throws {
+    let examples: [(String, Suit)] = [
+        ("Q832 K74 K62 J83", .diamonds),
+        ("K832 K74 K62 J83", .clubs),
+        ("K832 A74 K62 J83", .hearts),
+        ("KQ32 A74 K62 J83", .spades),
+        ("KQ32 A74 A62 J83", .diamonds),
+        ("A832 A74 A62 A83", .clubs),
+        ("AK32 A74 A62 A83", .hearts),
+        ("AKQ2 A74 A62 A83", .spades)
+    ]
+    for (cards, suit) in examples {
+        let hand = try holding(cards)
+        #expect(AdvancedPractice(hand: hand, position: .keyCards)?.recommended == .bid(.suit(5, suit)))
+    }
+}
+
+@Test func specificKingsSkipTrumpsAndShowTheCheapestSideKing() throws {
+    let none = try holding("KQ32 A74 A62 J83")
+    let two = try holding("KQ32 K74 K62 J83")
+    #expect(AdvancedPractice(hand: none, position: .sideKings)?.recommended == .bid(.suit(6, .spades)))
+    #expect(AdvancedPractice(hand: two, position: .sideKings)?.recommended == .bid(.suit(6, .diamonds)))
+}
+
+@Test func directFourNoTrumpRemainsQuantitative() throws {
     let minimum = try holding("KQ83 A74 K62 983")
     #expect(AdvancedPractice(hand: minimum, position: .quantitative)?.recommended == .pass)
     let middle = try holding("KQ83 A74 K62 J83")
@@ -46,7 +67,7 @@ import Testing
 
 @Test func advancedRoundsOfferTheirAnswerAndLockUntilRetry() throws {
     let fallback = Deck().deal(dealer: .east)[.south]
-    #expect(AdvancedPractice(hand: fallback, position: .aces)?.recommended == .bid(.suit(5, .diamonds)))
+    #expect(AdvancedPractice(hand: fallback, position: .keyCards)?.recommended == .bid(.suit(5, .clubs)))
     for _ in 0..<20 {
         var round = AdvancedPractice.deal()
         let initial = round.hand

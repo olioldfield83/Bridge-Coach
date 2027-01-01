@@ -20,10 +20,16 @@ Open the numbered lessons and select questions directly using the question menu.
 | 14.2 | 1♠ | Five spades allow a natural bid |
 | 15.1 | 2♥ | Artificial enquiry without a heart stop |
 | 15.4 | 3NT | Direct game with a club stop |
-| 16.3 | 5♥ | Two aces with spades agreed |
+| 16.1 | 5♣ | The trump king alone gives one key card |
+| 16.2 | 5♦ | Zero key cards under 1430 |
+| 16.3 | 5♥ | Two key cards without the trump queen |
+| 16.4 | 5♠ | Two key cards with the trump queen |
 | 16.5 | Pass | Minimum weak no trump facing a quantitative invite |
 | 16.6 | 6NT | Maximum accepts |
-| 16.8 | 6♥ | Two kings in response to 5NT |
+| 16.7 | 6♠ | No side king |
+| 16.8 | 6♦ | Show the diamond king, ignoring the trump king |
+| 16.9 | 6♣ | Show the cheaper of two side kings |
+| 16.10 | 6♥ | Show the heart king |
 
 Deliberately miss 14.1 with 1♠. Before building up trainer history, preview **Personalised practice**. Expect four advanced hands. Exit without answering. Correct 14.1 in the course. The preview should revert to a mixed session if no other questions are missed.
 
