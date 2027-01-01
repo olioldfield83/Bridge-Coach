@@ -1,6 +1,23 @@
 # Bridge Coach for iPhone and iPad
 
-The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Only the appearance preference survives relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
+The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Appearance and learning progress survive relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
+
+## My Progress
+
+Open **My Progress** from Home to review course completion by lesson, correct missed questions and see practice results. The app uses the existing app-only UserDefaults store. The versioned key `bridgeCoach.learning.v1` contains starter topics, latest course choices, aggregate counts and up to 20 dated practice outcomes (including the contract for declarer play). Full deals, individual bids in random practice and trick histories are not persisted. There is no account or cross-device sync.
+
+- Course scores use the latest answer. Fixed exercises and starters are separate from the total practice hands.
+- Bidding and lead trainers count the first choice per hand. Guided auctions count once on completion, requiring every first South decision to be accepted. Recommended calls and accepted alternatives both count. Free auctions, skipped questions and unscored deal exploration add nothing.
+- Declarer results count the first completion per deal. Replaying a board does not change the result.
+- Strongest and suggested topics compare single-decision bidding and lead drills after at least five hands per topic. Ties are shown together and identical rates give no ranking.
+- Resetting the course affects only its answers. **Reset all learning progress** requires confirmation, removes the learning key and leaves appearance unchanged.
+
+### Progress milestone checks
+
+1. On a clean simulator answer 9.4 with 1♠ and finish a starter question. Relaunch. Review the missed question from My Progress and choose 1NT. Confirm the miss clears and one course question is recorded.
+2. Answer a lead incorrectly, retry correctly and skip the next hand. Expect one hand and zero correct. Check a first-choice accepted bidding alternative earns full credit.
+3. Complete a guided auction with a wrong first call, then retry and restart. Expect one unsuccessful auction. Complete and replay a declarer board. Expect one contract result.
+4. Check comparison thresholds, history order, light and dark mode, large text and iPad windows. Relaunch offline and compare the totals. Cancel reset, then test course-only and full reset on disposable simulator data.
 
 ## Acol course
 
@@ -16,7 +33,7 @@ Open **Acol course** on the home screen. The 12 lessons each contain ten origina
 
 The course uses our stated Acol agreements. These are practice choices that can vary between partnerships. All examples and explanations were created for this app. No external lesson bank, images, recordings or player data are included. The written answer key for lessons 1–9 is checked against the same BridgeCore rules used in random practice.
 
-Use the question menu to revisit any exercise. Reopening a lesson starts at its first unanswered question, or question one if complete. Review uses a snapshot of missed questions so correcting an answer cannot move the next question out of reach. The latest answer determines review status. Progress is specific to the current window, clears on relaunch and is independent of the starter questions.
+Use the question menu to revisit any exercise. Reopening a lesson starts at its first unanswered question, or question one if complete. Review uses a snapshot of missed questions so correcting an answer cannot move the next question out of reach. The latest answer determines review status. Progress is shared across app windows on the device and is independent of the starter questions.
 
 See [Bidding milestone testing](BIDDING-MILESTONE.md) for the combined review of the course and trainers.
 
@@ -46,7 +63,7 @@ For manual checks, use Airplane Mode on a device, retry each question, switch to
 
 ## Roadmap
 
-BridgeCore supports duplicate scoring. Full games, history, StoreKit, artwork and distribution setup are later work.
+BridgeCore supports duplicate scoring. StoreKit, artwork and distribution setup are later work.
 
 Later enhancement — let the learner select a photo of a hand, recognise cards on device, correct the detected cards, confirm seat and auction, then request advice from the same offline rules. This build requests no camera or photo permissions.
 
@@ -72,10 +89,10 @@ The package tests cover opening leads, following suit, discards, ruffs, overruff
 
 ## Native release checklist
 
-- Open Settings in Airplane Mode and check the privacy text against actual behaviour. Check the appearance preference survives relaunch. Verify that the archived app contains PrivacyInfo.xcprivacy and inspect Xcode’s privacy report. The manifest declares app-only UserDefaults access for appearance (CA92.1).
+- Open Settings in Airplane Mode and check the privacy text against actual behaviour. Check the appearance preference survives relaunch. Verify that the archived app contains PrivacyInfo.xcprivacy and inspect Xcode’s privacy report. The manifest declares app-only UserDefaults access for appearance and local learning progress (CA92.1).
 - Before submission, publish a privacy policy with operator and contact details, make it accessible in the app and App Store Connect, and verify the App Privacy answers against the distribution build. Review support correspondence and any diagnostics separately. This checklist covers only the native app.
 - Use original explanations and deals. Keep evidence of authorship or commercial redistribution rights for every lesson, image, font and dependency. Avoid copying published problems, rulebook wording, logos or club materials. Clear the app name and branding in intended markets and avoid implying endorsement.
-- Reassess rights, data flows, retention, UK data protection and storage rules before adding a solver, purchases, progress storage, photo recognition or third-party SDKs. Review any new licence obligations before linking or distributing code.
+- Reassess rights, data flows, retention, UK data protection and storage rules before adding a solver, purchases, photo recognition or third-party SDKs. Review any new licence obligations before linking or distributing code.
 
 Reference links for review include [Apple privacy requirements](https://developer.apple.com/app-store/review/guidelines/#privacy), [required reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api), [UK copyright](https://www.gov.uk/copyright) and [UK trade marks](https://www.gov.uk/search-for-trademark).
 
@@ -95,7 +112,7 @@ The [double-dummy feasibility review](Research/OfflineSolver.md) records the lic
 
 ## Practice session checks
 
-The home screen offers a random deal and a guided session. Each topic counts once when answered, including answers that need review. The count measures participation, not accuracy. A session stays in memory for the current window. Starting a new session clears its progress and keeps the appearance preference.
+The home screen offers a random deal and a guided session. Each topic counts once when answered, including answers that need review. The count measures participation, not accuracy. Starter completion survives relaunch. Starting a new session clears only the starter topics.
 
 - On a compact iPhone, open **Opening leads** first. Pick the seven, review the king and retry. Choose the king. Confirm one topic is marked answered. Continue to Opening bids, then Declarer play. Check that the last answer offers **Back to practice**. Start a new session and verify the counter returns to zero.
 - On iPad, start from the detail pane. Switch topics in the sidebar, hide it, rotate and try a narrow window. Check that the next question skips answered topics. Open a random deal and dismiss it without changing the session count.
@@ -104,7 +121,7 @@ The home screen offers a random deal and a guided session. Each topic counts onc
 
 ## Opening bid practice
 
-Choose **Opening bid practice** on Home for a fresh hand. South deals and neither side is vulnerable. Select Pass or any opening at the one or two level. Feedback explains the choice and shows points and shape. **Try again** keeps the cards. **Next hand** deals another exercise. This independent drill does not change the guided session counter or save any answers.
+Choose **Opening bid practice** on Home for a fresh hand. South deals and neither side is vulnerable. Select Pass or any opening at the one or two level. Feedback explains the choice and shows points and shape. **Try again** keeps the cards. **Next hand** deals another exercise. Only the first result per hand counts towards practice statistics.
 
 The baseline is [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf), sections 1.1, 1.3, 2.1 and 2.10.4. The explanations and test holdings are original. These are practice agreements and judgement calls can vary.
 
@@ -118,7 +135,7 @@ For manual review, check an incorrect bid and a retry, skip an unanswered hand a
 
 ## Respond to partner
 
-North deals and opens using the existing opening rules. East is assumed to pass. The exercise displays South’s hand and the auction. Advice uses only those two inputs. No other hands or history are saved. The response options depend on the auction, so they do not give away the answer. As in opening practice, the first selection locks until retry or a new deal.
+North deals and opens using the existing opening rules. East is assumed to pass. The exercise displays South’s hand and the auction. Advice uses only those two inputs. The first result is recorded without the cards. The response options depend on the auction, so they do not give away the answer. As in opening practice, the first selection locks until retry or a new deal.
 
 These are introductory partnership agreements. [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf) informs the natural suit choices, including five hearts for 1♠–2♥. The drill uses simplified point ranges, natural takeouts without transfers and original explanations.
 
@@ -131,7 +148,7 @@ At the bidding milestone, include both practice screens in regression testing. C
 
 ## Opener’s rebid
 
-South deals and opens, West passes, North responds and East passes. The drill deals fresh boards and uses both previous trainers to construct the auction. South’s second decision depends only on South’s hand and the meaning of North’s call. Retry keeps the hand and auction together. Next hand starts a new board. No progress or deal data is saved.
+South deals and opens, West passes, North responds and East passes. The drill deals fresh boards and uses both previous trainers to construct the auction. South’s second decision depends only on South’s hand and the meaning of North’s call. Retry keeps the hand and auction together. Next hand starts a new board. The first result is recorded without the deal.
 
 The teaching baseline draws on sections 1.2 and 2.5 of [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf). Hand examples and explanations are original. The following are practice agreements.
 
@@ -146,7 +163,7 @@ At the bidding milestone, review auction order and VoiceOver announcements, retr
 
 ## Competitive bidding
 
-South acts after East opens one of a suit, after North opens and East overcalls, or after West opens, North overcalls and East passes. The latter two exercises use simple one-level suit overcalls. East’s pass in the last sequence is assumed. The generator samples those longer auctions more often and thins out passes to give a mix of practice. Advice uses only the displayed hand, auction and vulnerability. Nothing is saved or sent off device.
+South acts after East opens one of a suit, after North opens and East overcalls, or after West opens, North overcalls and East passes. The latter two exercises use simple one-level suit overcalls. East’s pass in the last sequence is assumed. The generator samples those longer auctions more often and thins out passes to give a mix of practice. Advice uses only the displayed hand, auction and vulnerability. Results are recorded locally.
 
 The natural bidding baseline draws on section C of [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf). The following thresholds and weak jumps are practice agreements. The explanations and example hands are original.
 
@@ -175,7 +192,7 @@ At the bidding milestone after PR #16, check the spoken label for X, zero-point 
 
 The partnership exercises cover selected suit raises, weak twos, no-trump invitations, natural takeouts, Stayman and major fits. For example, after Stayman over 1NT, invite with 11–12 points and accept with 14. Selected competitive boards start with an opponent opening, followed by a simple overcall or a takeout double and a limited reply. Opponents otherwise pass by assumption. The coach filters out unsupported sequences including slam exploration and further interference. Its recommendation is one teaching line and other legal choices may be reasonable.
 
-**All four seats** deals an unrestricted board. Bid each hand in turn through seven no trumps, with doubles and redoubles when legal. Changing the mode with the picker starts a fresh board. Restart keeps the current board and vulnerability and goes back to the dealer. Everything is in memory on the device.
+**All four seats** deals an unrestricted board. Bid each hand in turn through seven no trumps, with doubles and redoubles when legal. Changing the mode with the picker starts a fresh board. Restart keeps the current board and vulnerability and goes back to the dealer. This ungraded mode does not record results.
 
 The auction engine handles in-turn calls, including four opening passes, three consecutive passes after a bid, and the first player of the winning partnership to name the final strain. See the [EBU law book](https://www.ebu.co.uk/documents/laws-and-ethics/laws/law-book-2017-ebu.pdf), definitions and Laws 17–22. Results show the contract, declarer, opening leader and tricks required. No play result or score is assumed.
 

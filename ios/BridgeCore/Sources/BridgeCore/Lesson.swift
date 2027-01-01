@@ -1,5 +1,5 @@
 public struct Lesson: Identifiable, Sendable {
-    public enum Topic: String, CaseIterable, Sendable {
+    public enum Topic: String, CaseIterable, Codable, Sendable {
         case opening = "Opening bids"
         case lead = "Opening leads"
         case declarer = "Declarer play"
@@ -75,8 +75,8 @@ public struct Attempt: Sendable {
     }
 }
 
-/// One window's practice history. An answer counts even when it needs review.
-public struct PracticeSession: Sendable {
+/// Starter lesson participation. An answer counts even when it needs review.
+public struct PracticeSession: Codable, Sendable {
     public private(set) var answered: Set<Lesson.Topic> = []
 
     public init() {}

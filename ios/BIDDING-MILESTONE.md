@@ -1,6 +1,6 @@
 # Bridge Coach bidding milestone
 
-Test the PR #16 branch before merging, or the updated main branch afterwards. Use the same revision on iPhone and iPad. The course has a fixed answer key, so a short sample is enough for this walkthrough.
+Test the current milestone branch or the merged main branch. Use the same revision on iPhone and iPad. The course has a fixed answer key, so a short sample is enough for this walkthrough.
 
 ## Start in Xcode
 
@@ -46,6 +46,6 @@ Test the PR #16 branch before merging, or the updated main branch afterwards. Us
 
 - Try light, dark and system appearance. Check hearts and diamonds in the hand and answer buttons. Rotate the iPad and try a narrow window.
 - Increase text size and use VoiceOver. Check that 2♥ is spoken as a bid in lesson 3 and 6♥ as a card in lesson 11. Verify the feedback and next question are reachable.
-- On a physical device, try the course and a random deal in Airplane Mode. Quit and relaunch. Progress should clear and appearance should remain.
+- On a physical device, try the course and a random deal in Airplane Mode. Quit and relaunch. Learning progress and appearance should remain. The active deal should clear.
 
 Record the device, iOS version, lesson number or auction, expected result and actual result for any problem. For a random deal, capture the hand and auction before dealing again.
