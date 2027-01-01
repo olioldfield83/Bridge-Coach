@@ -88,11 +88,15 @@ public struct AcolReference: Identifiable, Sendable {
         ],
         8: [
             Note("Normal takeout double", "Start with 12 HCP, at most two cards in their suit and at least three in every other suit. Over 1♥, a 4–1–4–4 hand can support any reply. A good five-card spade suit can make 1♠ preferable."),
+            Note("A close double", "With 11 HCP, four cards in every unbid suit and a small singleton in their suit, the trainer accepts a light double when only the opponents are vulnerable. Pass is still the cautious choice."),
+            Note("Doubler’s rebid", "After 1♣ – Double – Pass – 1♠ – Pass, partner may have nothing. Usually pass with 12–15. With 16–18 and four spades raise to 2♠. If partner had jumped to 2♠ instead, the same extra strength and fit justify 4♠."),
+            Note("Rebid no trumps", "With 19–21 balanced, a stopper and no major fit, bid the cheapest no trump after partner’s forced suit reply. Over 1♠ bid 1NT. Over 2♦ bid 2NT. If partner instead bids 1NT on 6–9, your 19 already takes you to game."),
             Note("Double then bid", "With 19–21 balanced and a stopper, plan to double then show no trumps. Selected 17–21 hands with a powerful long suit can double then show that suit even without the usual support.")
         ],
         9: [
             Note("1♥ – Double – Pass – ?", "After partner’s takeout double, 1♠ and 2♦ are both minimum replies on 0–8. With 9–12 jump to 2♠ or 3♦ respectively. Count the jump from the cheapest legal bid in your suit."),
             Note("When to choose no trumps", "Prefer a clear major fit. Without an unbid four-card major, look for a balanced hand with protection in their suit, such as K–J–7. Partner is likely to be short there."),
+            Note("Game strength", "With 13–15 and one clear five-card or longer major, bid game opposite a normal double. With only four cards, a cue bid can check for a fit. With a guard and no unbid four-card major, consider 3NT on a balanced hand."),
             Note("Forcing cue bid", "With 11+ and no clear choice, bid their suit. After 1♦ – Double – Pass, 2♦ asks partner to help find a fit. Neither player passes until a suit is agreed."),
             Note("Can I pass?", "Passing leaves their contract doubled if opener passes. Only consider this with exceptional trumps. The drill assumes no intervention after the double and skips penalty conversions.")
         ],

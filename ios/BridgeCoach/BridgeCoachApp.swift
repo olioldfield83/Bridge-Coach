@@ -458,7 +458,7 @@ private struct HomeView: View {
     @State private var practisingRebids = false
     @State private var practisingAdvanced = false
     @State private var practisingAuctions = false
-    @State private var practisingDoubles = false
+    @State private var takeoutMode: TakeoutPractice.Mode?
     @State private var practisingCompetition = false
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.colorScheme) private var scheme
@@ -551,15 +551,17 @@ private struct HomeView: View {
                         }
                         .padding(.vertical, 6)
                     }
-                    Button {
-                        practisingDoubles = true
+                    Menu {
+                        ForEach(TakeoutPractice.Mode.allCases) { mode in
+                            Button(mode.rawValue) { takeoutMode = mode }
+                        }
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "xmark.circle")
                                 .font(.title3).frame(width: 32)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Takeout doubles").font(.headline)
-                                Text("Decide when to double and how to reply").font(.subheadline)
+                                Text("Double, respond or practise the doubler’s rebid").font(.subheadline)
                             }
                         }
                         .padding(.vertical, 6)
@@ -654,8 +656,9 @@ private struct HomeView: View {
         .sheet(isPresented: $practisingCompetition) {
             BidPracticeView<CompetitivePractice>().tint(scheme == .dark ? Color.mint : felt)
         }
-        .sheet(isPresented: $practisingDoubles) {
-            BidPracticeView<TakeoutPractice>().tint(scheme == .dark ? Color.mint : felt)
+        .sheet(item: $takeoutMode) { mode in
+            BidPracticeView<TakeoutPractice>(deal: { TakeoutPractice.deal(mode: mode) })
+                .tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $practisingAdvanced) {
             BidPracticeView<AdvancedPractice>().tint(scheme == .dark ? Color.mint : felt)
@@ -1231,7 +1234,7 @@ extension TakeoutPractice: BidRound {
     fileprivate static var title: String { "Takeout doubles" }
     fileprivate static var question: String { "What do you call as South?" }
     fileprivate static var agreements: String {
-        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Weigh a good four-card major against a longer minor. With six strong trumps and extra playing strength, consider game. With 11+ and no clear choice, cue bid their suit."
+        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Weigh a good four-card major against a longer minor. With six strong trumps and extra playing strength, consider game. With 11+ and no clear choice, cue bid their suit. With 13–15 and a single five-card or longer major, bid game. As doubler, remember a forced reply can be very weak. With four-card major support and 16–18, invite opposite a minimum reply or bid game opposite a jump."
     }
     fileprivate var auction: PracticeAuction { .takeout(advice.auction) }
     fileprivate var vulnerability: Vulnerability { advice.vulnerability }
@@ -1285,6 +1288,13 @@ private struct AuctionView: View {
             Text("You deal.")
         case .response(let opening):
             row("North opens", bid: opening, pass: "East passes")
+        case .takeout(.rebid(let suit, let reply)):
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Doubler’s rebid").font(.headline)
+                row("East opened", bid: OpeningBid.one(suit))
+                row("You called", bid: TakeoutCall.double, pass: "West passed")
+                row("North replied", bid: reply, pass: "East passed")
+            }
         case .takeout(.direct(let suit)):
             row("East opened", bid: OpeningBid.one(suit))
         case .takeout(.afterPartnerDouble(let suit)):
@@ -1336,15 +1346,19 @@ private struct AuctionView: View {
 private struct BidPracticeView<Round: BidRound>: View {
     private let focusHand: FocusHand?
 
-    init(focusHand: FocusHand? = nil) {
+    private let dealNext: () -> Round
+
+    init(focusHand: FocusHand? = nil, deal: @escaping () -> Round = { Round.deal() }) {
         self.focusHand = focusHand
+        dealNext = deal
+        _exercise = State(initialValue: deal())
     }
 
     @EnvironmentObject private var learning: LearningStore
     @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var size
-    @State private var exercise = Round.deal()
+    @State private var exercise: Round
     @State private var number = 1
     @AccessibilityFocusState private var focus: Focus?
 
@@ -1392,7 +1406,7 @@ private struct BidPracticeView<Round: BidRound>: View {
                         } else {
                             Button {
                                 tracker = HandAttempt()
-                                exercise = Round.deal()
+                                exercise = dealNext()
                                 number += 1
                                 scroll.scrollTo("start", anchor: .top)
                                 focus = .hand

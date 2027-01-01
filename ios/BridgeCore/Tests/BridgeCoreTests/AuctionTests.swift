@@ -157,7 +157,7 @@ private func playAuction(_ calls: [AuctionCall], dealer: Seat = .south) throws -
     let partner = try holding("Q983 K62 843 852")
     let steps = try #require(AuctionPractice.compete(.one(.clubs), bidder: bidder,
                                                      partner: partner, risk: .neither))
-    #expect(steps.map(\.call) == [AuctionCall.double, .bid(1, .spades)])
+    #expect(steps.map(\.call) == [AuctionCall.double, .bid(1, .spades), .pass])
     let overcaller = try holding("KQ874 K83 952 72")
     let supporter = try holding("A32 Q52 843 J853")
     let raised = try #require(AuctionPractice.compete(.one(.hearts), bidder: overcaller,
@@ -178,7 +178,7 @@ private func playAuction(_ calls: [AuctionCall], dealer: Seat = .south) throws -
     let north = try holding("AJ74 KJ J432 KQ7")
     let south = try holding("KQ52 82 T9 98543")
     let steps = try #require(AuctionPractice.compete(.one(.hearts), bidder: north, partner: south, risk: .neither))
-    let reply = try #require(steps.last)
+    let reply = try #require(steps.dropFirst().first)
     #expect(reply.call == .bid(1, .spades))
     #expect(reply.alternative == .bid(2, .clubs))
 }
@@ -192,4 +192,11 @@ private func playAuction(_ calls: [AuctionCall], dealer: Seat = .south) throws -
     #expect(response.call == .bid(2, .spades))
     #expect(response.alternative == .bid(3, .spades))
     #expect(steps.last?.call == .pass)
+}
+
+@Test func guidedDoublerRaisesAfterAnInvitationalJump() throws {
+    let bidder = try holding("AK74 AQ53 K95 72")
+    let partner = try holding("QJ83 K62 A43 853")
+    let steps = try #require(AuctionPractice.compete(.one(.clubs), bidder: bidder, partner: partner, risk: .both))
+    #expect(steps.map(\.call) == [AuctionCall.double, .bid(2, .spades), .bid(4, .spades)])
 }
