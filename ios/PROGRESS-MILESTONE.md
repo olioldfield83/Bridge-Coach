@@ -1,4 +1,4 @@
-# Bridge Coach · PR24–26 simulator checks
+# BridgeFluent · PR24–26 simulator checks
 
 Open ios/BridgeCoach.xcodeproj on the merged branch, select BridgeCoach and an iPhone simulator and press ⌘R. Use the same simulator for relaunch checks. If upgrading from PR24/25, first confirm previous answers and totals still appear. Use a fresh simulator for the clean-start checks. Allow about 20 minutes.
 

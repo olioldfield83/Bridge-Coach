@@ -1,4 +1,4 @@
-# Bridge Coach bidding milestone
+# BridgeFluent bidding milestone
 
 Test the current milestone branch or the merged main branch. Use the same revision on iPhone and iPad. The course has a fixed answer key, so a short sample is enough for this walkthrough.
 
