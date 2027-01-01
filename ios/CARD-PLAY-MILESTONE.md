@@ -19,3 +19,9 @@ For problems, capture a screenshot with the game, hand, trick number and cards v
 - Change the count and compare again. The opening lead, score and turn should stay unchanged. Replay before playing and check that the answer is hidden and the count reset.
 - In four hearts and four spades check the longer trump hand is used (South on ties). Verify the assumed split, the missing ranks in each suit and how many potential losers exceed three.
 - Play directly without comparing. Check live hints replace the opening exercise, then replay and try a new deal. Check larger text and VoiceOver. Only finishing the hand should record a practice result.
+
+## Declarer techniques at the next milestone
+
+- Open Card play → Declarer techniques. Answer a question incorrectly and read the explanation. Retry, choose the correct answer and advance. Check that switching topics clears the answer and starts at question one. Complete all three topics and confirm practice totals have not changed.
+- At the declarer table compare counts before playing. Where Ideas for this deal appears, check each holding against North and South. The opening suit must be excluded. Leading towards North’s ace–queen puts West second, and leading towards South puts East second.
+- Check that opening a hint leaves the turn unchanged, playing from dummy returns to live hints and replay clears the revealed answer. Check suit colours, larger text and VoiceOver on both device sizes.

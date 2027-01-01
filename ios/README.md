@@ -265,6 +265,12 @@ After West leads, expand Plan the play before touching a card. Compare an option
 
 This is an initial risk estimate before allowing for the lead, distribution, promotion, discards, finesses or ruffs. It is not a prediction or a bidding point count. Comparing never plays a card or records a result. The first card from North switches to live hints. New deals and replay clear the estimate.
 
+### Declarer techniques
+
+Open Card play → Declarer techniques for nine original no-trump questions. Select a topic, answer, read the explanation and retry or continue. These short exercises are unscored and keep no history.
+
+On a deal, use Plan the play → Compare counts → Ideas for this deal. The final section appears only for recognised holdings outside the opening suit. Suggestions use North and South alone, with at most one example per technique. They cover leading towards ace–queen, crossing to an ace, forcing out an ace and developing a long suit on a hypothetical split. They are possibilities for later tricks and do not assess the best line, lead or timing.
+
 ## Hand review
 
 After trick 13, open Review all 13 tricks. The score breakdown uses the same duplicate result as the table. Each trick shows the four cards in order and its winner. Highlights cover ruffs and selected fourth-seat decisions. The reviewer reconstructs the acting hand at that point from the completed play record, restricts alternatives to legal cards and checks whether a cheaper card could have won immediately. It does not estimate how an alternative would affect future tricks. A duck or unblock may be intentional. Review stays in memory and resets with the board.

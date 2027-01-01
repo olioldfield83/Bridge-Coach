@@ -594,6 +594,12 @@ private struct HomeView: View {
                         Label("Declarer play", systemImage: "suit.spade.fill")
                             .frame(minHeight: 44)
                     }
+                    NavigationLink {
+                        TechniquePractice()
+                    } label: {
+                        Label("Declarer techniques", systemImage: "lightbulb")
+                            .frame(minHeight: 44)
+                    }
                     Button { showingLeads = true } label: {
                         Label("Opening lead practice", systemImage: "arrow.up.right")
                             .frame(minHeight: 44)
@@ -2027,7 +2033,92 @@ private struct TrickStrip: View {
     }
 }
 
+private struct TechniquePractice: View {
+    @State private var topic = PlayTechnique.finesse
+    @State private var index = 0
+    @State private var selected: String?
+
+    var body: some View {
+        let drills = topic.drills
+        let drill = drills[index]
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Menu {
+                    ForEach(PlayTechnique.allCases, id: \.self) { technique in
+                        Button(technique.rawValue) {
+                            selected = nil
+                            index = 0
+                            topic = technique
+                        }
+                    }
+                } label: {
+                    Label(topic.rawValue, systemImage: "chevron.down.circle").font(.headline)
+                }
+                Text(topic.guide)
+                Text("No trumps · Question \(index + 1) of \(drills.count)").font(.subheadline)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(drill.suit.symbol) \(drill.suit.name)").foregroundStyle(drill.suit.ink)
+                    Text("North   \(drill.north)")
+                    Text("South   \(drill.south)")
+                }.font(.title3.bold()).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding().background(paper, in: RoundedRectangle(cornerRadius: 12))
+                Text(drill.question).font(.headline)
+                if let selected {
+                    Text(selected == drill.answer ? "Correct · \(selected)" : "You chose \(selected). Answer · \(drill.answer)")
+                        .bold().accessibilityAddTraits(.isHeader)
+                    Text(drill.explanation)
+                    Button(index + 1 < drills.count ? "Next question" : "Next technique") {
+                        self.selected = nil
+                        if index + 1 < drills.count { index += 1 }
+                        else {
+                            index = 0
+                            switch topic {
+                            case .finesse: topic = .entry
+                            case .entry: topic = .establish
+                            case .establish: topic = .finesse
+                            }
+                        }
+                    }.buttonStyle(.borderedProminent)
+                    Button("Try again") { self.selected = nil }
+                } else {
+                    ForEach(drill.choices, id: \.self) { choice in
+                        Button { selected = choice } label: {
+                            Text(choice).frame(maxWidth: .infinity, minHeight: 44)
+                        }.buttonStyle(.bordered)
+                    }
+                }
+                Text("These single-suit exercises are unscored. Use the topic menu to switch techniques.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }.padding().frame(maxWidth: 620)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .navigationTitle("Declarer techniques").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct TechniqueHints: View {
+    let cues: [TechniqueCue]
+    let suitContract: Bool
+
+    var body: some View {
+        if !cues.isEmpty {
+            DisclosureGroup("Ideas for this deal") {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Recheck these ideas after the opening trick. The defenders’ hands are hidden.")
+                    if suitContract { Text("Before playing a side suit, consider whether a defender could ruff.") }
+                    ForEach(cues, id: \.technique) { cue in
+                        Text("\(cue.suit.symbol) \(cue.suit.name) · \(cue.technique.rawValue)")
+                            .font(.headline).foregroundStyle(cue.suit.ink)
+                        Text(cue.message)
+                    }
+                }.padding(.vertical, 8)
+            }
+        }
+    }
+}
+
 private struct OpeningPlanView: View {
+    let lead: Suit
     let plan: DeclarerPlan
     @State private var estimate = 0
     @State private var revealed = false
@@ -2062,6 +2153,7 @@ private struct OpeningPlanView: View {
             if revealed {
                 Text("Your count · \(estimate)   BridgeFluent · \(plan.count)").font(.headline)
                 Text(advice)
+                TechniqueHints(cues: plan.cues(excluding: lead), suitContract: plan.trump != nil)
                 Button("Try counting again") { revealed = false }
             } else {
                 Stepper(value: $estimate, in: 0...13) {
@@ -2120,8 +2212,8 @@ private struct DeclarerTrainer: View {
                             summary(score)
                         } else {
                             DisclosureGroup("Plan the play") {
-                                if let plan = table.openingPlan {
-                                    OpeningPlanView(plan: plan).id(planID)
+                                if let plan = table.openingPlan, let lead = table.current.first {
+                                    OpeningPlanView(lead: lead.card.suit, plan: plan).id(planID)
                                 } else {
                                     Text(table.planningHint).frame(maxWidth: .infinity, alignment: .leading)
                                 }
