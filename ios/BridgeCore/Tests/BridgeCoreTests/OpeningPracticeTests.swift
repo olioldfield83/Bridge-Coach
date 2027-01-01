@@ -127,3 +127,16 @@ private func advice(_ text: String) throws -> OpeningAdvice {
     let hand = try holding("AKQJT9 AKQ2 52 7")
     #expect(OpeningAdvice(hand) == nil)
 }
+
+@Test func ruleOfTwentyDiscountsABareQueenWithoutChangingPoints() throws {
+    let bare = try advice("AQ875 K942 652 Q")
+    let working = try advice("AQ875 KQ42 652 4")
+    for result in [bare, working] {
+        #expect(result.evaluation.highCardPoints == 11)
+        #expect(result.evaluation.ruleOf20 == 20)
+    }
+    #expect(bare.recommended == .pass)
+    #expect(bare.alternative == .one(.spades))
+    #expect(working.recommended == .one(.spades))
+    #expect(working.alternative == .pass)
+}

@@ -138,3 +138,12 @@ private struct RebidGenerator: RandomNumberGenerator {
     }
     #expect(supported > 0)
 }
+
+@Test func threeNoTrumpDescribesTheSameRangeAcrossTwoLevelResponses() throws {
+    for (cards, points) in [("KQ7 AJ42 K95 A83", 17), ("KQ7 AQ42 K95 A83", 18), ("KQ7 AK42 K95 A83", 19)] {
+        let result = try rebid(cards, points, .one(.hearts), .suit(2, .clubs), .noTrump(3))
+        #expect(result.explanation.contains("17–19"))
+        let low = try rebid(cards, points, .one(.hearts), .suit(1, .spades), .noTrump(points == 19 ? 3 : 2))
+        #expect(!low.explanation.contains("17–19"))
+    }
+}

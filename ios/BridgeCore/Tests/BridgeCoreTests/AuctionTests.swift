@@ -182,3 +182,14 @@ private func playAuction(_ calls: [AuctionCall], dealer: Seat = .south) throws -
     #expect(reply.call == .bid(1, .spades))
     #expect(reply.alternative == .bid(2, .clubs))
 }
+
+@Test func guidedAuctionKeepsAlternativeRaiseAndPreferredLine() throws {
+    let opener = try holding("AJ983 KQ7 Q6 K42")
+    let partner = try holding("KQ74 2 A5432 875")
+    let start = try #require(OpeningAdvice(opener))
+    let steps = try #require(AuctionPractice.partnership(start, opener: opener, partner: partner))
+    let response = try #require(steps.first)
+    #expect(response.call == .bid(2, .spades))
+    #expect(response.alternative == .bid(3, .spades))
+    #expect(steps.last?.call == .pass)
+}

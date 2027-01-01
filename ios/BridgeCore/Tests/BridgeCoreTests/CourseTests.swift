@@ -64,3 +64,18 @@ import Testing
     progress = CourseProgress()
     #expect(progress.answered(in: unit) == 0)
 }
+
+@Test func additionalAcolChoicesClearCourseReview() throws {
+    var progress = CourseProgress()
+    let questions = CourseUnit.all.flatMap { $0.exercises }
+    for (id, alternative) in [("3.3", "1NT"), ("7.3", "2♥"), ("7.4", "Pass"), ("7.7", "1♠")] {
+        let item = try #require(questions.first { $0.id == id })
+        #expect(item.choices.contains(alternative))
+        #expect(item.accepts(alternative))
+        let wrong = try #require(item.choices.first { !item.accepts($0) })
+        progress.record(wrong, for: item)
+        #expect(progress.needsReview(item))
+        progress.record(alternative, for: item)
+        #expect(progress.missed.isEmpty)
+    }
+}

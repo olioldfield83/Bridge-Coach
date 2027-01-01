@@ -104,12 +104,20 @@ public struct OpeningAdvice: Sendable {
             let second = suits.dropFirst().filter { $0.length == shape[1] }
                 .map(\.highCardPoints).max() ?? 0
             let concentrated = (suits[0].highCardPoints + second) * 2 > points
+            // Keep the displayed HCP intact. A bare queen or jack may
+            // contribute little when the opening depends on exactly 20.
+            let fragile = total == 20 && suits.contains {
+                $0.length == 1 && (1...2).contains($0.highCardPoints)
+            }
             let calculation = "\(points) + \(shape[0]) + \(shape[1]) = \(total)"
-            if points < 12 && (points < 9 || total < 20 || !concentrated) {
+            if points < 12 && (points < 9 || total < 20 || !concentrated || fragile) {
                 recommended = .pass
                 reason = "You have fewer than 12 points."
                 if total < 20 {
                     reason += " Adding the two longest suits gives \(calculation), short of the Rule of 20."
+                } else if fragile {
+                    reason += " The Rule of 20 gives \(calculation). A singleton queen or jack may win no trick. Pass is safer, although opening the long suit is reasonable."
+                    other = .one(first)
                 } else {
                     reason += " The Rule of 20 gives \(calculation), but at least half your points lie outside the two longest suits. We prefer caution here."
                     other = .one(first)

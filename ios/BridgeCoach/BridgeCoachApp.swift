@@ -783,7 +783,7 @@ extension OpeningPractice: BidRound {
     fileprivate static var title: String { "Opening bid practice" }
     fileprivate static var question: String { "What do you open?" }
     fileprivate static var agreements: String {
-        "Four-card majors. With 12–14 balanced, open 1NT unless a five-card major contains an ace, king or queen. Open 2NT with 20–22 balanced. Two clubs is strong. Weak twos in diamonds, hearts and spades show 5–9 points and a good six-card suit. This drill skips longer pre-empts and some hands needing more judgement."
+        "Four-card majors. With 12–14 balanced, open 1NT unless a five-card major contains an ace, king or queen. Open 2NT with 20–22 balanced. For borderline openings, check the Rule of 20 and discount isolated queens and jacks. Two clubs is strong. Weak twos in diamonds, hearts and spades show 5–9 points and a good six-card suit. This drill skips longer pre-empts and some hands needing more judgement."
     }
     fileprivate var auction: PracticeAuction { .opening }
     fileprivate var choices: [OpeningBid] { OpeningBid.choices }
@@ -796,12 +796,12 @@ extension ResponsePractice: BidRound {
     fileprivate static var title: String { "Respond to partner" }
     fileprivate static var question: String { "What do you respond?" }
     fileprivate static var agreements: String {
-        "Four-card majors. Raise a major with four trumps and 6–9, 10–12 or 13–15 points to the two, three or four level. New suits need six points at the one level or ten at the two level. Over 12–14 1NT, invite with 11–12 and bid game with 13–15. Stayman asks about four-card majors. No transfers. Over 20–22 2NT, three clubs is Stayman. Over strong two clubs we always use two diamonds waiting. Other two-level suit openings are weak."
+        "Four-card majors. Raise a major with four trumps and 6–9, 10–12 or 13–15 points to the two, three or four level. A shortage and good trumps can justify raising one level higher near a boundary. New suits need six points at the one level or ten at the two level. Over 12–14 1NT, invite with 11–12 and bid game with 13–15. Stayman asks about four-card majors. No transfers. Over 20–22 2NT, three clubs is Stayman. Over strong two clubs we always use two diamonds waiting. Other two-level suit openings are weak."
     }
     fileprivate var auction: PracticeAuction { .response(advice.opening) }
     fileprivate var choices: [ResponseBid] { ResponseBid.choices(over: advice.opening) }
     fileprivate var recommended: ResponseBid { advice.recommended }
-    fileprivate var alternative: ResponseBid? { nil }
+    fileprivate var alternative: ResponseBid? { advice.alternative }
     fileprivate func feedback(for bid: ResponseBid) -> String { advice.feedback(for: bid) }
 }
 
@@ -809,7 +809,7 @@ extension RebidPractice: BidRound {
     fileprivate static var title: String { "Opener’s rebid" }
     fileprivate static var question: String { "What do you rebid?" }
     fileprivate static var agreements: String {
-        "Four-card majors and a 12–14 no trump. After a change of suit, show a major fit first. With a balanced hand, rebid no trumps cheaply on 15–16, jump on 17–18 and bid 3NT on 19. We use 16 points for a reverse. Stayman shows hearts first with both majors. Weak takeouts are natural. Two diamonds over strong two clubs is waiting."
+        "Four-card majors and a 12–14 no trump. After a change of suit, show a major fit first. After a one-level change, balanced hands rebid 1NT on 15–16, 2NT on 17–18 or 3NT on 19. After a two-level change, 2NT shows 15–16 and 3NT shows 17–19. We use 16 points for a reverse. Stayman shows hearts first with both majors. Weak takeouts are natural. Two diamonds over strong two clubs is waiting."
     }
     fileprivate var auction: PracticeAuction { .rebid(advice.opening, advice.response) }
     fileprivate var choices: [ResponseBid] { advice.choices }
@@ -822,7 +822,7 @@ extension CompetitivePractice: BidRound {
     fileprivate static var title: String { "Competitive bidding" }
     fileprivate static var question: String { "What do you call as South?" }
     fileprivate static var agreements: String {
-        "Natural overcalls need five or more cards and a sound suit. Start with 8 points at the one level or 10 at the two level. Add one when vulnerable. Direct 1NT shows 16–18 balanced with a guard. Weak jump overcalls show 6–9 with six cards at the two level or seven at the three level. With support for partner’s simple overcall, cue bid the opponent’s suit on 10 or more. Doubles are outside this drill."
+        "Natural overcalls need five or more cards and a sound suit. Start with 8 points at the one level or 10 at the two level. Add one when vulnerable. Suit quality and vulnerability can justify a close alternative. Direct 1NT shows 16–18 balanced with a guard. Weak jump overcalls show 6–9 with six cards at the two level or seven at the three level. With support for partner’s simple overcall, cue bid the opponent’s suit on 10 or more. Doubles are outside this drill."
     }
     fileprivate var auction: PracticeAuction { .competitive(advice.auction) }
     fileprivate var vulnerability: Vulnerability { advice.vulnerability }
