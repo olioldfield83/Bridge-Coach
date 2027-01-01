@@ -22,6 +22,8 @@ public enum TakeoutCall: Hashable, Sendable {
 
 public enum TakeoutAuction: Equatable, Sendable {
     case direct(Suit)
+    case balancing(Suit)
+    case interference(opening: Suit, east: AuctionCall)
     case afterPartnerDouble(Suit)
     case rebid(opening: Suit, reply: ResponseBid)
 }
@@ -34,7 +36,7 @@ public struct TakeoutAdvice: Sendable {
     public let explanation: String
     public let choices: [TakeoutCall]
 
-    private struct Plan {
+    struct Plan {
         let call: TakeoutCall
         let reason: String
         var alternative: TakeoutCall? = nil
@@ -47,6 +49,21 @@ public struct TakeoutAdvice: Sendable {
         case .direct(let suit):
             plan = Self.direct(hand, over: suit, risk: vulnerability)
             options = [.double] + ResponseBid.choices(over: .one(suit)).map(TakeoutCall.bid)
+        case .balancing(let suit):
+            plan = Self.balance(hand, over: suit, risk: vulnerability)
+            options = [.double] + ResponseBid.choices(over: .one(suit)).map(TakeoutCall.bid)
+        case .interference(let suit, let east):
+            var table = Auction(dealer: .west)
+            guard table.make(.bid(1, suit), by: .west), table.make(.double, by: .north),
+                  table.make(east, by: .east) else { return nil }
+            plan = Self.freeResponse(hand, over: suit, east: east)
+            let legal = table.legalCalls
+            options = ([TakeoutCall.double] + ResponseBid.choices(over: .one(suit)).map(TakeoutCall.bid)).filter {
+                switch $0 {
+                case .double: legal.contains(.double)
+                case .bid(let bid): legal.contains(AuctionCall(bid))
+                }
+            }
         case .afterPartnerDouble(let suit):
             plan = Self.respond(hand, over: suit)
             options = ResponseBid.choices(over: .one(suit)).map(TakeoutCall.bid)
@@ -121,7 +138,8 @@ public struct TakeoutAdvice: Sendable {
         let value = HandEvaluation(hand)
         let points = value.highCardPoints
         let length = hand.ranks(in: suit).count
-        guard points <= 15, length <= 4, value.shape[0] <= 6 else { return nil }
+        if length >= 5 { return conversion(hand, over: suit) }
+        guard points <= 15, value.shape[0] <= 6 else { return nil }
         let options = value.suits.filter { $0.suit != suit && $0.length >= 4 }
         let majors = options.filter { $0.suit.major }
         func response(_ holding: SuitEvaluation) -> TakeoutCall {
@@ -275,6 +293,8 @@ public struct TakeoutAdvice: Sendable {
         if case .rebid = auction, call == .pass {
             return "Pass would end the auction here. " + explanation
         }
+        if case .interference = auction { return explanation }
+        if case .balancing = auction { return explanation }
         if call == .double {
             return "A normal double needs opening strength, shortage in their suit and support for the other suits. " + explanation
         }
@@ -288,6 +308,9 @@ public struct TakeoutPractice: Sendable {
         case direct = "Decide whether to double"
         case response = "Respond to a double"
         case rebid = "Doubler’s rebid"
+        case balancing = "Balancing doubles"
+        case penalty = "Penalty conversions"
+        case interference = "After interference"
 
         public var id: String { rawValue }
     }
@@ -317,11 +340,18 @@ public struct TakeoutPractice: Sendable {
         advice = result
     }
 
+    init?(hand: Hand, auction: TakeoutAuction, vulnerability: Vulnerability) {
+        guard let result = TakeoutAdvice(hand: hand, auction: auction, vulnerability: vulnerability) else { return nil }
+        self.hand = hand
+        advice = result
+    }
+
     public static func deal() -> TakeoutPractice { deal(mode: .mixed) }
 
     public static func deal(mode: Mode) -> TakeoutPractice {
-        let roles: [Mode] = [.direct, .response, .rebid]
+        let roles = Mode.allCases.filter { $0 != .mixed }
         let selected = mode == .mixed ? (roles.randomElement() ?? .direct) : mode
+        if let round = TakeoutScenario.deal(for: selected) { return round }
         let dealer: Seat = selected == .response ? .west : .east
         while true {
             guard let round = TakeoutPractice(deal: Deal.random(dealer: dealer),

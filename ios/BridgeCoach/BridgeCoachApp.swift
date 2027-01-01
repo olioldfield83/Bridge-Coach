@@ -561,7 +561,7 @@ private struct HomeView: View {
                                 .font(.title3).frame(width: 32)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Takeout doubles").font(.headline)
-                                Text("Double, respond or practise the doubler’s rebid").font(.subheadline)
+                                Text("Double, respond, rebid or defend for penalties").font(.subheadline)
                             }
                         }
                         .padding(.vertical, 6)
@@ -1148,6 +1148,7 @@ private protocol PracticeCall: Hashable {
 extension OpeningBid: PracticeCall {}
 extension ResponseBid: PracticeCall {}
 extension TakeoutCall: PracticeCall {}
+extension AuctionCall: PracticeCall {}
 
 private protocol BidRound {
     associatedtype Call: PracticeCall
@@ -1234,7 +1235,7 @@ extension TakeoutPractice: BidRound {
     fileprivate static var title: String { "Takeout doubles" }
     fileprivate static var question: String { "What do you call as South?" }
     fileprivate static var agreements: String {
-        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Weigh a good four-card major against a longer minor. With six strong trumps and extra playing strength, consider game. With 11+ and no clear choice, cue bid their suit. With 13–15 and a single five-card or longer major, bid game. As doubler, remember a forced reply can be very weak. With four-card major support and 16–18, invite opposite a minimum reply or bid game opposite a jump."
+        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Weigh a good four-card major against a longer minor. With six strong trumps and extra playing strength, consider game. With 11+ and no clear choice, cue bid their suit. With 13–15 and a single five-card or longer major, bid game. As doubler, remember a forced reply can be very weak. With four-card major support and 16–18, invite opposite a minimum reply or bid game opposite a jump. After two passes, consider a protective double from 9 with ideal shape. Only convert a double to penalties with exceptional trumps. After East bids, a weak hand can pass. We use responsive doubles after a raise. See Our Acol System, lessons 8 and 9."
     }
     fileprivate var auction: PracticeAuction { .takeout(advice.auction) }
     fileprivate var vulnerability: Vulnerability { advice.vulnerability }
@@ -1294,6 +1295,17 @@ private struct AuctionView: View {
                 row("East opened", bid: OpeningBid.one(suit))
                 row("You called", bid: TakeoutCall.double, pass: "West passed")
                 row("North replied", bid: reply, pass: "East passed")
+            }
+        case .takeout(.balancing(let suit)):
+            VStack(alignment: .leading, spacing: 8) {
+                row("West opened", bid: OpeningBid.one(suit))
+                Text("North passed. East passed.").font(.headline)
+            }
+        case .takeout(.interference(let suit, let east)):
+            VStack(alignment: .leading, spacing: 8) {
+                row("West opened", bid: OpeningBid.one(suit))
+                row("North called", bid: TakeoutCall.double)
+                row("East called", bid: east)
             }
         case .takeout(.direct(let suit)):
             row("East opened", bid: OpeningBid.one(suit))
