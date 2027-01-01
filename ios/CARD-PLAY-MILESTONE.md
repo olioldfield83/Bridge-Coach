@@ -8,6 +8,7 @@ Use the current milestone branch. It includes the course, bidding trainers and a
 4. Try New deal during play and cancel. Keep the same board. Finish all 13 tricks. Nine are needed in 3NT. Open Review all 13 tricks and expand the score. Check the winner and order of the last trick against the table. Toggle highlights if present. A hand can have no highlights.
 5. Close review and replay the same board. Verify the opening card and both hands are unchanged and the score and review have cleared. Choose a new deal in four hearts or four spades. Ten tricks are needed. Check that a player who cannot follow suit may discard or trump.
 6. Repeat a few tricks with dark appearance, larger text and VoiceOver. Check card names, inactive cards and current player. On iPad try both orientations. On a physical device try Airplane Mode.
-7. Include the [bidding and course walkthrough](BIDDING-MILESTONE.md) in this same testing session. There is no need to repeat it for each branch.
+7. Replay a board using the same North and South cards for all 13 tricks. Compare the defenders’ cards, winners and final score with the first review. Repeat in a suit contract and at no trumps. In fourth seat, look for a defender saving a high card when partner is winning or using the cheapest winning card when the opponents are winning.
+8. Include the [bidding and course walkthrough](BIDDING-MILESTONE.md) in this same testing session. There is no need to repeat it for each branch.
 
 For problems, capture a screenshot with the game, hand, trick number and cards visible before changing deals. Practice results persist. The full deal and trick review are in memory only.
