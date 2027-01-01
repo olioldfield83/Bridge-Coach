@@ -18,10 +18,10 @@ public struct AuctionPractice: Sendable {
             alternative = advice.alternative.map(convert)
         }
 
-        init(_ call: AuctionCall, _ reason: String) {
+        init(_ call: AuctionCall, _ reason: String, alternative: AuctionCall? = nil) {
             self.call = call
             self.reason = reason
-            alternative = nil
+            self.alternative = alternative
         }
     }
 
@@ -47,7 +47,8 @@ public struct AuctionPractice: Sendable {
         guard let continuation else { return nil }
         var simulation = Auction(dealer: dealer)
         var steps: [Step] = []
-        var actions = [Step(AuctionCall(opening: opening.recommended), opening.explanation)] + continuation
+        var actions = [Step(AuctionCall(opening: opening.recommended), opening.explanation,
+                            alternative: opening.alternative.map { AuctionCall(opening: $0) })] + continuation
         while let seat = simulation.turn {
             let step: Step
             if simulation.history.isEmpty || seat == .north || seat == .south {
@@ -70,7 +71,8 @@ public struct AuctionPractice: Sendable {
         let opening = start.recommended
         guard let reply = ResponseAdvice(opening: opening, hand: partner) else { return nil }
         let response = reply.recommended
-        var steps = [Step(AuctionCall(response), reply.explanation)]
+        var steps = [Step(AuctionCall(response), reply.explanation,
+                          alternative: reply.alternative.map { AuctionCall($0) })]
         if response == .pass || response == .noTrump(3) { return steps }
         if case .suit(4, let suit) = response, suit.major { return steps }
         if case .two(let suit) = opening, suit != .clubs { return steps }
@@ -88,7 +90,8 @@ public struct AuctionPractice: Sendable {
             return steps
         }
         guard let rebid = RebidAdvice(hand: opener, response: response) else { return nil }
-        steps.append(Step(AuctionCall(rebid.recommended), rebid.explanation))
+        steps.append(Step(AuctionCall(rebid.recommended), rebid.explanation,
+                          alternative: rebid.alternative.map { AuctionCall($0) }))
         let points = reply.evaluation.highCardPoints
         switch (opening, response, rebid.recommended) {
         case (_, _, .pass), (_, _, .suit(4, _)):
@@ -153,7 +156,8 @@ public struct AuctionPractice: Sendable {
             guard HandEvaluation(bidder).highCardPoints <= 14,
                   let reply = CompetitiveAdvice(hand: partner, auction: .advance(opening: suit, overcall: overcall), vulnerability: risk),
                   reply.recommended == .pass || reply.recommended == .suit(2, overcall) else { return nil }
-            return [Step(takeout: action), Step(AuctionCall(reply.recommended), reply.explanation)]
+            return [Step(takeout: action), Step(AuctionCall(reply.recommended), reply.explanation,
+                                                 alternative: reply.alternative.map { AuctionCall($0) })]
         default: return nil
         }
     }

@@ -98,3 +98,25 @@ private func checkResponse(_ opening: OpeningBid, _ cards: String, _ points: Int
         #expect(round.advice.opening == opening)
     }
 }
+
+@Test func supportUpgradesNeedShortageTrumpQualityAndPlayingStrength() throws {
+    let opening = OpeningBid.one(.spades)
+    let cases: [(String, Int, Int?)] = [
+        ("KQ74 2 A5432 875", 2, 3),
+        ("KQ74 2 AK432 875", 3, 4),
+        ("KQ74 A83 952 872", 2, nil),  // Flat
+        ("8742 2 AK432 Q75", 2, nil),   // No trump honours
+        ("KJ74 Q J5432 J75", 2, nil)    // Nine basic losers
+    ]
+    for (cards, base, upgrade) in cases {
+        let hand = try holding(cards)
+        let advice = try #require(ResponseAdvice(opening: opening, hand: hand))
+        #expect(advice.recommended == .suit(base, .spades))
+        let expected = upgrade.map { ResponseBid.suit($0, .spades) }
+        #expect(advice.alternative == expected)
+        if let expected {
+            #expect(ResponseBid.choices(over: opening).contains(expected))
+            #expect(advice.feedback(for: expected).contains("credit"))
+        }
+    }
+}

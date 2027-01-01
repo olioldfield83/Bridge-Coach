@@ -36,7 +36,8 @@ public struct CompetitiveAdvice: Sendable {
         let plan: Plan?
         switch auction {
         case .direct(let opening):
-            plan = Self.direct(hand, over: opening, vulnerable: vulnerability.includes(.south))
+            plan = Self.direct(hand, over: opening, vulnerable: vulnerability.includes(.south),
+                               favourable: vulnerability == .eastWest)
         case .interference(let opening, let overcall):
             guard overcall.rawValue < opening.rawValue else { return nil }
             plan = Self.respond(hand, partner: opening, opponent: overcall)
@@ -69,7 +70,8 @@ public struct CompetitiveAdvice: Sendable {
         return overcall
     }
 
-    private static func direct(_ hand: Hand, over opening: Suit, vulnerable: Bool) -> Plan? {
+    private static func direct(_ hand: Hand, over opening: Suit, vulnerable: Bool,
+                               favourable: Bool = false) -> Plan? {
         let value = HandEvaluation(hand)
         let points = value.highCardPoints
         let stopped = hasStop(hand, in: opening)
@@ -99,7 +101,10 @@ public struct CompetitiveAdvice: Sendable {
                             alternative: level == 1 && points >= 8 ? natural : nil)
             }
             if level == 2 || points < 9 {
-                return Plan(.pass, detail + " Vulnerable penalties are higher. Our weak jump needs at least eight points and three honours when vulnerable.")
+                let simple = level == 1 && points >= 7
+                let note = simple ? " Your six cards and two top honours also make a simple one-level overcall reasonable." : ""
+                return Plan(.pass, detail + " Vulnerable penalties are higher. Our weak jump needs at least eight points and three honours when vulnerable." + note,
+                            alternative: simple ? natural : nil)
             }
             return Plan(natural, detail + " Compete cheaply. With only two honours, avoid the extra risk of a vulnerable jump.")
         }
@@ -108,10 +113,16 @@ public struct CompetitiveAdvice: Sendable {
         let sound = level == 1 ? honours >= 2 && top >= 1 : top >= 2 || (holding.length == 6 && honours >= 2)
         if points >= minimum && sound {
             let risk = vulnerable ? " We require an extra point when vulnerable." : ""
-            return Plan(natural, detail + " Your suit has \(honours) honours from ace to jack. The cheapest legal bid is \(natural.spoken), meeting our \(minimum)-point minimum." + risk)
+            let cautious = vulnerable && level == 2 && points == minimum && holding.length == 5 && honours == 2
+            let note = cautious ? " Passing is defensible at this minimum with only five cards and vulnerable penalties at stake." : ""
+            return Plan(natural, detail + " Your suit has \(honours) honours from ace to jack. The cheapest legal bid is \(natural.spoken), meeting our \(minimum)-point minimum." + risk + note, alternative: cautious ? .pass : nil)
         }
         guard points <= 11 else { return nil }
         if points < minimum {
+            if favourable && level == 2 && points == minimum - 1 && top >= 2 && honours >= 3 {
+                return Plan(.pass, detail + " Our usual two-level minimum is ten. With three honours including two of the top three, and only the opponents vulnerable, a natural overcall also earns credit.",
+                            alternative: natural)
+            }
             let risk = vulnerable ? " The extra point reflects the risk of a vulnerable penalty." : ""
             return Plan(.pass, detail + " Our minimum for a natural overcall at this level is \(minimum)." + risk,
                         alternative: vulnerable && sound && points == minimum - 1 ? natural : nil)

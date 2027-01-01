@@ -49,7 +49,8 @@ public struct RebidAdvice: Sendable {
             if points == 14 {
                 plan = Plan(.noTrump(3), "Partner invites with 11–12 points. Your maximum gives at least 25 together. Accept the invitation.")
             } else {
-                plan = Plan(.pass, "Partner invites with 11–12 points. Together you have \(points + 11)–\(points + 12). Our default is to accept with 14.",
+                let judgement = points == 13 ? " With a useful five-card suit or good intermediate cards, accepting on 13 is reasonable too." : ""
+                plan = Plan(.pass, "Partner invites with 11–12 points. Together you have \(points + 11)–\(points + 12). Our default is to accept with 14." + judgement,
                             alternative: points == 13 ? .noTrump(3) : nil)
             }
         case (.oneNT, .suit(3, let suit)) where suit.major:
@@ -120,9 +121,16 @@ public struct RebidAdvice: Sendable {
                 return Plan(.suit(raise, suit), "Partner promises at least \(promised) \(suit.singular)s. Your \(support) give a fit of at least \(support + promised). \(aim)")
             }
             if value.isBalanced && points >= 15 {
-                let target = points == 19 ? 3 : (points >= 17 ? level + 1 : level)
-                let range = points == 19 ? "19" : (points >= 17 ? "17–18" : "15–16")
-                return Plan(.noTrump(target), "You have a balanced hand and no known major fit. After a response at the \(level) level, \(target)NT shows \(range) points in our agreement.")
+                let target: Int
+                let range: String
+                if level == 2 {
+                    target = points >= 17 ? 3 : 2
+                    range = points >= 17 ? "17–19" : "15–16"
+                } else {
+                    target = points == 19 ? 3 : (points >= 17 ? 2 : 1)
+                    range = points == 19 ? "19" : (points >= 17 ? "17–18" : "15–16")
+                }
+                return Plan(.noTrump(target), "You have \(points) points, balanced shape and no known major fit. After a response at the \(level) level, \(target)NT shows \(range) points in our agreement.")
             }
             guard length >= 5, !(support >= 4 && !suit.major) else { return nil }
             return describeShape(first, response, value)

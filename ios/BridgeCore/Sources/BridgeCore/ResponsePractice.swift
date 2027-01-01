@@ -44,6 +44,7 @@ public enum ResponseBid: Hashable, Sendable {
 
 public struct ResponseAdvice: Sendable {
     public let recommended: ResponseBid
+    public private(set) var alternative: ResponseBid? = nil
     public let explanation: String
     public let evaluation: HandEvaluation
     public let opening: OpeningBid
@@ -109,7 +110,19 @@ public struct ResponseAdvice: Sendable {
                 let level = points <= 9 ? 2 : (points <= 12 ? 3 : 4)
                 recommended = .suit(level, suit)
                 let action = level == 2 ? "make a simple raise" : (level == 3 ? "invite game" : "bid game")
-                explanation = "You hold \(support) \(suit.singular)s opposite at least four. With the fit established, use your \(points) points to \(action)."
+                let fit = "You hold \(support) \(suit.singular)s opposite at least four. With \(points) points our usual action is to \(action)."
+                // Once trumps are agreed, allow one extra level for genuine
+                // ruffing potential near a boundary. Keep the HCP bid valid.
+                let losers = value.losingTrickCount
+                let upgrade = ((8...9).contains(points) && losers <= 8)
+                    || ((11...12).contains(points) && losers <= 7)
+                if upgrade && value.shape[3] <= 1 && suits[suit.rawValue].highCardPoints >= 3 {
+                    let higher = ResponseBid.suit(level + 1, suit)
+                    alternative = higher
+                    explanation = fit + " Your short side suit can provide ruffs. With trump honours and \(losers) basic losers, \(higher.spoken) also earns credit."
+                } else {
+                    explanation = fit
+                }
             } else {
                 // Prefer a major at the one level over a two-level minor below game strength.
                 let options = suits.filter { holding in
@@ -177,6 +190,7 @@ public struct ResponseAdvice: Sendable {
 
     public func feedback(for bid: ResponseBid) -> String {
         if bid == recommended { return explanation }
+        if bid == alternative { return "Good alternative. " + explanation }
         let reason: String
         switch (opening, bid) {
         case (.oneNT, .noTrump(let level)):

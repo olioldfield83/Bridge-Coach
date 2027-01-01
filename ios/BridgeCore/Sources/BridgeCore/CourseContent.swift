@@ -85,8 +85,8 @@ extension CourseUnit {
                            "You deal as South. What do you open?", ["2NT", "1NT", "1♦"],
                            "1NT", "14 HCP. Two four-card minors still make a balanced hand at the top of the weak no-trump range."),
             CourseExercise("3.3", "AQJ93 432 AT7 Q8",
-                           "You deal as South. What do you open?", ["1♠", "2♠", "Pass"],
-                           "1♠", "13 HCP. Your five spades contain a top honour. Show them first under our agreement."),
+                           "You deal as South. What do you open?", ["1♠", "2♠", "1NT"],
+                           "1♠", "13 HCP. We prefer showing five spades with a top honour. The balanced 5–3–3–2 shape and 12–14 range also make 1NT reasonable.", alternative: "1NT"),
             CourseExercise("3.4", "AKJ6 AK98 J62 93",
                            "You deal as South. What do you open?", ["1♥", "1NT", "2NT"],
                            "1♥", "16 HCP. With both majors four cards long, start with hearts to leave room for spades."),
@@ -148,7 +148,7 @@ extension CourseUnit {
 
     private static let unit5 = CourseUnit(
         id: 5, title: "Respond to a suit",
-        guide: "A one-level response normally starts at six points. With four-card support for a major, raise to two on 6–9, three on 10–12 or game on 13–15. A new suit at the two level needs ten points here. Over one spade, two hearts also promises five hearts.",
+        guide: "A one-level response normally starts at six points. With four-card support for a major, raise to two on 6–9, three on 10–12 or game on 13–15. Near a raise boundary, good trumps and a shortage can add playing strength. A new suit at the two level needs ten points here. Over one spade, two hearts also promises five hearts.",
         exercises: [
             CourseExercise("5.1", "743 9632 A54 KJ3",
                            "North opens one heart. East passes. Your response?", ["1NT", "2♥", "3♥"],
@@ -184,7 +184,7 @@ extension CourseUnit {
 
     private static let unit6 = CourseUnit(
         id: 6, title: "Plan your rebid",
-        guide: "After a natural one-level change of suit, look for a major fit first. With no fit, a balanced rebid of 1NT shows 15–16, 2NT shows 17–18 and 3NT shows 19 here. After Stayman show hearts first with both majors. A diamond reply denies a four-card major.",
+        guide: "After a natural one-level change of suit, look for a major fit first. With no fit, a balanced rebid of 1NT shows 15–16, 2NT shows 17–18 and 3NT shows 19 here. After a two-level change of suit, 2NT shows 15–16 and 3NT shows 17–19. After Stayman show hearts first with both majors. A diamond reply denies a four-card major.",
         exercises: [
             CourseExercise("6.1", "AK2 JT9 J53 AQT2",
                            "You opened one club. North responded one heart. Both opponents passed. Your rebid?", ["2♥", "2NT", "1NT"],
@@ -220,7 +220,7 @@ extension CourseUnit {
 
     private static let unit7 = CourseUnit(
         id: 7, title: "Compete with an overcall",
-        guide: "A natural overcall needs five or more cards in a sound suit. Start with eight points at the one level and ten at the two level. Add one when vulnerable. We use weak jump overcalls and a balanced 16–18 for a direct 1NT with a guard in their suit.",
+        guide: "A natural overcall needs five or more cards in a sound suit. Start with eight points at the one level and ten at the two level. Add one when vulnerable. Weigh suit quality and the risk of a penalty near these limits. We use weak jump overcalls and a balanced 16–18 for a direct 1NT with a guard in their suit.",
         exercises: [
             CourseExercise("7.1", "KQ852 752 QJ T42",
                            "East opens one heart. Only the opponents are vulnerable. Your call?", ["2♠", "Pass", "1♠"],
@@ -230,10 +230,10 @@ extension CourseUnit {
                            "1♥", "9 HCP. Five good hearts and the extra point for vulnerability justify competing cheaply."),
             CourseExercise("7.3", "T4 AKJT3 983 J54",
                            "East opens one spade. Only the opponents are vulnerable. Your call?", ["2♥", "3♥", "Pass"],
-                           "Pass", "9 HCP. Spades force you to the two level. Our threshold is ten points even when not vulnerable."),
+                           "Pass", "9 HCP. Pass follows our usual ten-point minimum. With AKJ10 in hearts and only the opponents vulnerable, 2♥ is also a sound natural overcall.", alternative: "2♥"),
             CourseExercise("7.4", "K64 J9 QT5 KQ954",
                            "East opens one heart. Both sides are vulnerable. Your call?", ["Pass", "3♣", "2♣"],
-                           "2♣", "11 HCP. You have the extra point and two top club honours for a vulnerable two-level overcall."),
+                           "2♣", "11 HCP. Two top club honours meet our vulnerable minimum. With only five clubs and no extra strength, a cautious pass also earns credit.", alternative: "Pass"),
             CourseExercise("7.5", "J83 98754 AQ KT9",
                            "East opens one club. Only the opponents are vulnerable. Your call?", ["1NT", "Pass", "1♥"],
                            "Pass", "10 HCP. Five low hearts may tempt partner into a poor lead. The suit lacks quality and 1NT needs more strength."),
@@ -242,7 +242,7 @@ extension CourseUnit {
                            "2♠", "7 HCP. A six-card suit with two top honours makes a weak jump attractive at favourable risk."),
             CourseExercise("7.7", "KQ9852 42 Q43 65",
                            "East opens one heart. Both sides are vulnerable. Your call?", ["Pass", "2♠", "1♠"],
-                           "Pass", "7 HCP. Vulnerable, we want at least eight points and three honours for this weak jump."),
+                           "Pass", "7 HCP. Vulnerable, we want at least eight points and three honours for a weak jump. Pass is safer. Six spades headed by KQ also make a simple 1♠ reasonable.", alternative: "1♠"),
             CourseExercise("7.8", "95 AKT8754 983 J",
                            "East opens one spade. Only the opponents are vulnerable. Your call?", ["Pass", "2♥", "3♥"],
                            "3♥", "8 HCP. Two hearts would be the cheapest bid. With seven good hearts you can jump one level to obstruct."),

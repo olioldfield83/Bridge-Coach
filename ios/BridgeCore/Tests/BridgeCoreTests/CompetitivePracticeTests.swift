@@ -106,3 +106,16 @@ private func checkCall(_ cards: String, _ points: Int, _ auction: CompetitiveAuc
         #expect(round.advice.vulnerability == advice.vulnerability)
     }
 }
+
+@Test func closeOvercallsDependOnVulnerabilityAndSuitQuality() throws {
+    let favourable = try checkCall("T4 AKJT3 983 J54", 9, .direct(.spades), .pass, .eastWest)
+    #expect(favourable.alternative == .suit(2, .hearts))
+    let neutral = try checkCall("T4 AKJT3 983 J54", 9, .direct(.spades), .pass, .neither)
+    #expect(neutral.alternative == nil)
+    let weaker = try checkCall("K87 KQ543 J52 72", 9, .direct(.spades), .pass, .eastWest)
+    #expect(weaker.alternative == nil)
+    let minimum = try checkCall("K64 J9 QT5 KQ954", 11, .direct(.hearts), .suit(2, .clubs), .both)
+    #expect(minimum.alternative == .pass)
+    let long = try checkCall("KQ9852 42 Q43 65", 7, .direct(.hearts), .pass, .both)
+    #expect(long.alternative == .suit(1, .spades))
+}
