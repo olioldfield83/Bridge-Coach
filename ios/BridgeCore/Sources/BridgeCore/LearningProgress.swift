@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PracticeArea: String, CaseIterable, Codable, Sendable {
-    case opening, response, rebid, competition, takeout, auction, lead, declarer
+    case opening, response, rebid, competition, takeout, auction, lead, declarer, advanced
 
     public var title: String {
         switch self {
@@ -13,6 +13,7 @@ public enum PracticeArea: String, CaseIterable, Codable, Sendable {
         case .auction: "Guided auctions"
         case .lead: "Opening leads"
         case .declarer: "Declarer play"
+        case .advanced: "Advanced bidding"
         }
     }
 }

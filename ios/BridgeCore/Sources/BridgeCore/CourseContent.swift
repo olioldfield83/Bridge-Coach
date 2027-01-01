@@ -1,6 +1,6 @@
 // Original fixed exercises. Holdings are in spade, heart, diamond, club order.
 extension CourseUnit {
-    public static let all: [CourseUnit] = [unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11, unit12]
+    public static let all: [CourseUnit] = [unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11, unit12] + advancedUnits
 
     private static let unit1 = CourseUnit(
         id: 1, title: "Count your points",

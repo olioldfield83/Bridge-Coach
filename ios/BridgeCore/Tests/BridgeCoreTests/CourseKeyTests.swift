@@ -110,7 +110,11 @@ private extension TakeoutCall {
         "1♠|2♣|1♥|2♠|3♥|3♣|1NT|2NT|3NT|2♣",
         "South|West|9|No|East|Yes|No|1♠|North|12",
         "Q♠|6♥|K♦|6♦|8♥|5♠|J♣|A♥|7♦|4♦",
-        "0|K♠|Q♠|5|Dummy’s trumps|Diamonds|Dummy|2|1|A♣"
+        "0|K♠|Q♠|5|Dummy’s trumps|Diamonds|Dummy|2|1|A♣",
+        "2NT|4♥|3♠|3NT|3♥|4♠|2NT|3NT|3♥|3NT",
+        "Double|1♠|Double|2♥|Double|Double|1♠|2♥|Double|Double",
+        "2♥|3NT|3♣|3NT|3NT|2♥|3♣|3NT|2♥|3♣",
+        "5♣|5♦|5♥|5♠|Pass|6NT|6♠|6♦|6♣|6♥"
     ]
     let extras = ["3.3": "1NT", "7.3": "2♥", "7.4": "Pass", "7.7": "1♠",
                   "8.2": "Pass", "9.4": "1NT"]

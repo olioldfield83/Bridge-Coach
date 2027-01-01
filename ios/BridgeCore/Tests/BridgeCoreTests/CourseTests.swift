@@ -4,8 +4,8 @@ import Testing
 @Test func courseCoverageAndUniqueHands() throws {
     let units = CourseUnit.all
     let questions = units.flatMap(\.exercises)
-    #expect(units.count == 12)
-    #expect(CourseUnit.exercisesCount == 120)
+    #expect(units.count == 16)
+    #expect(CourseUnit.exercisesCount == 160)
     #expect(Set(questions.map(\.id)).count == questions.count)
     var hands = Set<Set<Card>>()
     for (index, unit) in units.enumerated() {
@@ -26,7 +26,7 @@ import Testing
             }
         }
     }
-    #expect(hands.count == 110)
+    #expect(hands.count == 150)
 }
 
 @Test func openingLeadChoicesAreHeld() throws {

@@ -5,7 +5,7 @@ public struct PracticePlan: Sendable {
         case accuracy, missedLessons, mixed
     }
 
-    public static let topics: [PracticeArea] = [.opening, .response, .rebid, .competition, .takeout, .lead]
+    public static let topics: [PracticeArea] = [.opening, .response, .rebid, .competition, .takeout, .lead, .advanced]
     public let basis: Basis
     public let focus: [PracticeArea]
     public let hands: [PracticeArea]
@@ -26,6 +26,7 @@ public struct PracticePlan: Sendable {
                 case 7: topics.insert(.competition)
                 case 8, 9: topics.insert(.takeout)
                 case 11: topics.insert(.lead)
+                case 13...16: topics.insert(.advanced)
                 default: break
                 }
             }
@@ -35,18 +36,23 @@ public struct PracticePlan: Sendable {
 
         // Stable sort rotates spare places towards less practised topics,
         // including when several topics share the same lowest accuracy.
-        let ordered = Self.topics.sorted { progress.stats($0).hands < progress.stats($1).hands }
-        let targets = ordered.filter { priorities.contains($0) }
+        // Leave the introductory mix intact until the learner tries advanced
+        // practice or needs a related lesson reviewed.
+        let available = Self.topics.filter {
+            $0 != .advanced || priorities.contains(.advanced) || progress.stats(.advanced).hands > 0
+        }
+        let ordered = available.sorted { progress.stats($0).hands < progress.stats($1).hands }
+        let targets = Array(ordered.filter { priorities.contains($0) }.prefix(6))
         focus = targets
         guard !targets.isEmpty else {
-            hands = ordered
+            hands = Array(ordered.prefix(6))
             return
         }
         let others = ordered.filter { !targets.contains($0) }
-        let variety = min(2, others.count)
+        let variety = min(2, others.count, max(0, 6 - targets.count))
         var plan: [PracticeArea] = []
         var targetIndex = 0
-        for index in 0..<Self.topics.count {
+        for index in 0..<6 {
             if index == 2 && variety == 2 {
                 plan.append(others[0])
             } else if index == 5 && variety > 0 {

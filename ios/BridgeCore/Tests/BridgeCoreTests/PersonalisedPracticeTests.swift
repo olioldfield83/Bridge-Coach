@@ -63,13 +63,13 @@ private func sample(_ area: PracticeArea, _ successes: Int, _ hands: Int, in dat
 
 @Test func fiveJointWeakestTopicsAllReceivePractice() throws {
     var data = LearningProgress()
-    for area in PracticePlan.topics {
+    for area in PracticePlan.topics where area != .advanced {
         try sample(area, area == .opening ? 5 : 2, 5, in: &data)
     }
     let plan = PracticePlan(progress: data)
     #expect(plan.focus.count == 5)
     #expect(plan.hands.count == 6)
-    #expect(Set(plan.hands) == Set(PracticePlan.topics))
+    #expect(Set(plan.hands) == Set(PracticePlan.topics.filter { $0 != .advanced }))
 }
 
 @Test func oneResultPerHandWithStablePlanAndFreshNextSession() throws {
