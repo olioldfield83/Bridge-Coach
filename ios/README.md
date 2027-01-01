@@ -1,4 +1,6 @@
-# Bridge Coach for iPhone and iPad
+# BridgeFluent for iPhone and iPad
+
+The app appears as **BridgeFluent** on the device. The project, scheme and build product retain the internal name `BridgeCoach`. Keep the existing bundle ID to install over earlier test builds and preserve on-device progress. The original [icon artwork](Design/BridgeFluent.svg) is exported to an opaque 1024 × 1024 PNG in the asset catalogue.
 
 The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Appearance and learning progress survive relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
 
@@ -149,7 +151,7 @@ The calculations follow [WBF Law 77](https://www.worldbridge.org/wp-content/uplo
 
 ## Offline solver research
 
-The [double-dummy feasibility review](Research/OfflineSolver.md) records the licence, standalone test results and open iOS questions. The research files are outside the shipping app. No solver installation is needed to build or use Bridge Coach.
+The [double-dummy feasibility review](Research/OfflineSolver.md) records the licence, standalone test results and open iOS questions. The research files are outside the shipping app. No solver installation is needed to build or use BridgeFluent.
 
 ## Practice session checks
 

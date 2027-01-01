@@ -3,7 +3,7 @@ import UIKit
 import BridgeCore
 
 @main
-struct BridgeCoachApp: App {
+struct BridgeFluentApp: App {
     @StateObject private var learning = LearningStore()
 
     var body: some Scene {
@@ -366,7 +366,7 @@ private struct AcolReferenceView: View {
                 if query.isEmpty {
                     Section {
                         Text("Four-card majors · 12–14 no trump · No transfers").font(.headline)
-                        Text("These are Bridge Coach’s partnership agreements. Other Acol partnerships may choose different ranges.")
+                        Text("These are BridgeFluent’s partnership agreements. Other Acol partnerships may choose different ranges.")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -621,7 +621,7 @@ private struct HomeView: View {
                     .padding(.top, 8)
                 }
             }
-            .navigationTitle("Bridge Coach")
+            .navigationTitle("BridgeFluent")
             .toolbar {
                 Button("Settings", systemImage: "gearshape") { settings = true }
             }
@@ -681,8 +681,12 @@ private struct HomeView: View {
                         }
                     }
                     .pickerStyle(.inline)
+                    Section {
+                        Text("BridgeFluent").font(.title2.bold())
+                        Text("Play smarter. Bid with confidence.").foregroundStyle(.secondary)
+                    }
                     Section("Privacy") {
-                        Text("Bridge Coach saves your appearance, starter progress, course answers, practice totals and the latest 20 dated results on this device. Deals and individual card plays stay in memory. Clear learning data in My Progress.")
+                        Text("BridgeFluent saves your appearance, starter progress, course answers, practice totals and the latest 20 dated results on this device. Deals and individual card plays stay in memory. Clear learning data in My Progress.")
                         Text("The app works offline. It has no accounts, adverts, analytics or tracking and sends no data to us or other companies.")
                     }
                     Section("Practice agreements") {
@@ -720,7 +724,8 @@ private struct HomeView: View {
     private var welcome: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("BRITISH ACOL").font(.caption.bold()).tracking(2)
+                Text("BridgeFluent").font(.title.bold()).foregroundStyle(scheme == .dark ? Color.mint : felt)
+                Text("Play smarter. Bid with confidence.").font(.headline)
                 Text(session.nextLesson == nil ? "Session complete" : "Your practice table")
                     .font(.system(.largeTitle, design: .serif, weight: .bold))
                 Text(progress)
