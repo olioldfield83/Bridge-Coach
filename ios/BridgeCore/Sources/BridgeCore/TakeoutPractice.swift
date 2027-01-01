@@ -23,6 +23,7 @@ public enum TakeoutCall: Hashable, Sendable {
 public enum TakeoutAuction: Equatable, Sendable {
     case direct(Suit)
     case afterPartnerDouble(Suit)
+    case rebid(opening: Suit, reply: ResponseBid)
 }
 
 public struct TakeoutAdvice: Sendable {
@@ -49,6 +50,11 @@ public struct TakeoutAdvice: Sendable {
         case .afterPartnerDouble(let suit):
             plan = Self.respond(hand, over: suit)
             options = ResponseBid.choices(over: .one(suit)).map(TakeoutCall.bid)
+        case .rebid(let suit, let reply):
+            let ladder = ResponseBid.choices(over: .one(suit))
+            guard reply != .pass, let index = ladder.firstIndex(of: reply) else { return nil }
+            options = ladder.dropFirst(index + 1).map(TakeoutCall.bid)
+            plan = Self.rebid(hand, over: suit, reply: reply, risk: vulnerability)
         }
         guard let plan, options.contains(plan.call) else { return nil }
         self.auction = auction
@@ -57,6 +63,14 @@ public struct TakeoutAdvice: Sendable {
         alternative = plan.alternative
         explanation = plan.reason
         choices = options
+    }
+
+    private static func strongSuit(_ hand: Hand, value: HandEvaluation, over suit: Suit) -> SuitEvaluation? {
+        guard (17...21).contains(value.highCardPoints), value.shape[1] < 5,
+              !(value.isBalanced && CompetitiveAdvice.hasStop(hand, in: suit)),
+              let long = value.suits.first(where: { $0.suit != suit && $0.length >= 5 }) else { return nil }
+        let top = hand.ranks(in: long.suit).filter { $0.rawValue >= Rank.queen.rawValue }.count
+        return top >= (long.length == 5 ? 3 : 2) ? long : nil
     }
 
     private static func direct(_ hand: Hand, over suit: Suit, risk: Vulnerability) -> Plan? {
@@ -71,13 +85,17 @@ public struct TakeoutAdvice: Sendable {
         }
         // A strong one-suiter can double without normal support. Keep a
         // balanced, stopped 16–18 in the natural no-trump branch.
-        if (17...21).contains(points), !(value.isBalanced && stopped),
-           value.shape[1] < 5, let long = others.first(where: { $0.length >= 5 }),
-           hand.ranks(in: long.suit).filter({ $0.rawValue >= Rank.queen.rawValue }).count >= (long.length == 5 ? 3 : 2) {
+        if let long = strongSuit(hand, value: value, over: suit) {
             return Plan(call: .double, reason: "With \(points) points and a strong \(long.suit.singular) suit, double first and plan to bid your suit next. This strong sequence can override the usual shape requirement.")
         }
         guard points <= 18 else { return nil }
         let natural = CompetitiveAdvice(hand: hand, auction: .direct(suit), vulnerability: risk)
+        // A shapely minimum with all its points working outside opener’s
+        // suit is a judgement decision. Keep Pass as the conservative choice.
+        if points == 11, length == 1, value.shape == [4, 4, 4, 1],
+           value.suits[suit.rawValue].highCardPoints == 0, risk == .eastWest {
+            return Plan(call: .pass, reason: "With 11 HCP you are just below our usual 12. Only the opponents are vulnerable and you have four cards in every unbid suit. A light double also earns credit.", alternative: .double)
+        }
         if let natural, natural.recommended != .pass {
             return Plan(call: .bid(natural.recommended), reason: natural.explanation,
                         alternative: fit && points >= 12 ? .double : natural.alternative.map(TakeoutCall.bid))
@@ -123,6 +141,14 @@ public struct TakeoutAdvice: Sendable {
             let choice = other == nil ? "" : " Showing your four-card minor at the appropriate level also works."
             return Plan(call: noTrump, reason: "Partner is usually short in \(suit.singular)s. You have a guard there, balanced shape and no unbid four-card major. Your \(points) points put you in the \(["6–9", "10–12", "13–15"][level - 1]) range." + choice, alternative: other)
         }
+        if points >= 13 {
+            if let major = majors.first(where: { $0.length >= 5 }), majors.count == 1 {
+                return Plan(call: .bid(.suit(4, major.suit)),
+                            reason: "With \(points) HCP and \(major.length) \(major.suit.singular)s, expect at least eight trumps opposite a normal double. Bid game. A single jump would show only 9–12.")
+            }
+            return Plan(call: .bid(.suit(2, suit)),
+                        reason: "With \(points) HCP, move towards game. There is no clear five-card major or straightforward no-trump bid. Cue bid their suit to find a fit before choosing the contract.")
+        }
         if points >= 11 && (options.isEmpty || (majors.count == 2 && majors.allSatisfy { $0.length == 4 })) {
             return Plan(call: .bid(.suit(2, suit)), reason: "With \(points) points and no clear suit to choose, bid opener’s suit. This cue bid asks partner to help find a fit and keeps the auction open until you agree a suit.")
         }
@@ -163,16 +189,91 @@ public struct TakeoutAdvice: Sendable {
                     alternative: other)
     }
 
+    /// Use only the doubler’s hand and partner’s visible call. Filter out
+    /// ambiguous continuations instead of scoring them as compulsory passes.
+    private static func rebid(_ hand: Hand, over suit: Suit, reply: ResponseBid, risk: Vulnerability) -> Plan? {
+        guard let start = direct(hand, over: suit, risk: risk),
+              start.call == .double || start.alternative == .double else { return nil }
+        let value = HandEvaluation(hand)
+        let points = value.highCardPoints
+        let strongNT = points >= 19 && value.isBalanced && CompetitiveAdvice.hasStop(hand, in: suit)
+        let others = value.suits.filter { $0.suit != suit }
+        let normal = hand.ranks(in: suit).count <= 2 && others.allSatisfy { $0.length >= 3 }
+        let intro = "You doubled with \(points) HCP. "
+
+        switch reply {
+        case .pass: return nil
+        case .noTrump(let level):
+            guard value.shape[0] <= 4, normal || strongNT else { return nil }
+            let range: ClosedRange<Int>
+            switch level {
+            case 1: range = 6...9
+            case 2: range = 10...12
+            default: return nil
+            }
+            let low = points + range.lowerBound
+            let high = points + range.upperBound
+            let reason = intro + "Partner has \(range.lowerBound)–\(range.upperBound) and a stopper. Together you have \(low)–\(high). "
+            if low >= 25 { return Plan(call: .bid(.noTrump(3)), reason: reason + "Bid game even opposite the minimum.") }
+            if high < 25 { return Plan(call: .pass, reason: reason + "Even the maximum falls short of 25.") }
+            guard level == 1 else { return nil }
+            return Plan(call: .bid(.noTrump(2)), reason: reason + "Invite partner to bid game with extra strength.")
+        case .suit(let level, let strain):
+            if strain == suit {
+                guard level == 2, normal, points <= 16, value.shape[0] == 4 else { return nil }
+                let majors = others.filter { $0.suit.major && $0.length == 4 }
+                guard majors.count == 1, let major = majors.first else { return nil }
+                let next = major.suit.rawValue < suit.rawValue ? 2 : 3
+                return Plan(call: .bid(.suit(next, major.suit)),
+                            reason: intro + "Partner’s cue bid shows 11+ and forces us to find a fit. Show your four \(major.suit.singular)s at the cheapest level.")
+            }
+            let cheapest = strain.rawValue < suit.rawValue ? 1 : 2
+            let support = hand.ranks(in: strain).count
+            if level == cheapest + 1 {
+                guard strain.major, support >= 4, normal, points <= 18 else { return nil }
+                let reason = intro + "Partner jumped, showing 9–12 and at least four \(strain.singular)s. "
+                if points >= 16 {
+                    return Plan(call: .bid(.suit(4, strain)), reason: reason + "You have a fit and at least 25 points together.")
+                }
+                guard points == 12, value.shape[0] == 4, value.isBalanced else { return nil }
+                return Plan(call: .pass, reason: reason + "With a flat minimum you have at most 24 together. Decline the invitation.")
+            }
+            guard level == cheapest else { return nil }
+            let weak = intro + "Partner’s cheapest suit reply shows 0–8 and could be made on nothing. "
+            if strongNT {
+                guard !(strain.major && support >= 4) else { return nil }
+                return Plan(call: .bid(.noTrump(level)),
+                            reason: weak + "A direct 1NT would have shown 16–18. Now show 19–21 balanced and a stopper in their suit with the cheapest no trump.")
+            }
+            if let long = strongSuit(hand, value: value, over: suit) {
+                guard long.suit != strain, support <= 2 else { return nil }
+                let next = level + (long.suit.rawValue < strain.rawValue ? 0 : 1)
+                return Plan(call: .bid(.suit(next, long.suit)),
+                            reason: weak + "You doubled first because you were too strong for a simple overcall. Show your strong \(long.length)-card suit now.")
+            }
+            guard normal else { return nil }
+            if points <= 15 {
+                return Plan(call: .pass, reason: weak + "You have already shown your opening strength and support. Leave partner in \(reply.spoken).")
+            }
+            guard support == 4, strain.major, points <= 18, value.shape[0] == 4 else { return nil }
+            return Plan(call: .bid(.suit(level + 1, strain)),
+                        reason: weak + "With 16–18 and four-card support, raise one level to invite game. Partner can pass.")
+        }
+    }
+
     public func feedback(for call: TakeoutCall) -> String {
         if call == recommended { return explanation }
         if call == alternative {
-            if call == .double {
+            if call == .double && recommended != .pass {
                 return "Double also works because you have opening strength, shortage and support for all three other suits. " + explanation
             }
             return "Your alternative earns full credit. " + explanation
         }
         if case .afterPartnerDouble = auction, call == .pass {
             return "East passed. If you pass and West passes too, West plays doubled. Only consider that with exceptional trumps. " + explanation
+        }
+        if case .rebid = auction, call == .pass {
+            return "Pass would end the auction here. " + explanation
         }
         if call == .double {
             return "A normal double needs opening strength, shortage in their suit and support for the other suits. " + explanation
@@ -182,16 +283,31 @@ public struct TakeoutAdvice: Sendable {
 }
 
 public struct TakeoutPractice: Sendable {
+    public enum Mode: String, CaseIterable, Identifiable, Sendable {
+        case mixed = "Mixed practice"
+        case direct = "Decide whether to double"
+        case response = "Respond to a double"
+        case rebid = "Doubler’s rebid"
+
+        public var id: String { rawValue }
+    }
+
     public let hand: Hand
     public let advice: TakeoutAdvice
     public private(set) var answer: TakeoutCall?
 
-    public init?(deal: Deal, vulnerability: Vulnerability) {
+    public init?(deal: Deal, vulnerability: Vulnerability, rebid: Bool = false) {
+        if rebid && deal[.south].cards.reduce(0, { $0 + $1.rank.highCardPoints }) < 12 { return nil }
         guard let opener = OpeningAdvice(deal[deal.dealer]), case .one(let suit) = opener.recommended else { return nil }
         let auction: TakeoutAuction
         switch deal.dealer {
+        case .east where rebid:
+            guard let reply = TakeoutAdvice(hand: deal[.north], auction: .afterPartnerDouble(suit),
+                                            vulnerability: vulnerability),
+                  case .bid(let call) = reply.recommended else { return nil }
+            auction = .rebid(opening: suit, reply: call)
         case .east: auction = .direct(suit)
-        case .west:
+        case .west where !rebid:
             guard TakeoutAdvice(hand: deal[.north], auction: .direct(suit), vulnerability: vulnerability)?.recommended == .double else { return nil }
             auction = .afterPartnerDouble(suit)
         default: return nil
@@ -201,13 +317,20 @@ public struct TakeoutPractice: Sendable {
         advice = result
     }
 
-    public static func deal() -> TakeoutPractice {
+    public static func deal() -> TakeoutPractice { deal(mode: .mixed) }
+
+    public static func deal(mode: Mode) -> TakeoutPractice {
+        let roles: [Mode] = [.direct, .response, .rebid]
+        let selected = mode == .mixed ? (roles.randomElement() ?? .direct) : mode
+        let dealer: Seat = selected == .response ? .west : .east
         while true {
-            // Sample more West openings because North must also qualify for a double.
-            let dealer: Seat = Int.random(in: 0..<5) == 0 ? .east : .west
             guard let round = TakeoutPractice(deal: Deal.random(dealer: dealer),
-                                             vulnerability: Vulnerability.allCases.randomElement() ?? .neither) else { continue }
-            if dealer == .east && round.advice.recommended != .double && Int.random(in: 0..<8) != 0 { continue }
+                                             vulnerability: Vulnerability.allCases.randomElement() ?? .neither,
+                                             rebid: selected == .rebid) else { continue }
+            // Keep decisions other than routine passes visible in the mix.
+            if selected == .direct, round.advice.recommended != .double,
+               round.advice.alternative != .double, Int.random(in: 0..<8) != 0 { continue }
+            if selected == .rebid && round.advice.recommended == .pass && Bool.random() { continue }
             return round
         }
     }

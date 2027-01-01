@@ -146,12 +146,27 @@ public struct AuctionPractice: Sendable {
               let action = TakeoutAdvice(hand: bidder, auction: .direct(suit), vulnerability: risk) else { return nil }
         switch action.recommended {
         case .double:
-            // Exclude strong double-then-bid hands and forcing cue bids.
-            guard HandEvaluation(bidder).highCardPoints <= 15,
-                  let reply = TakeoutAdvice(hand: partner, auction: .afterPartnerDouble(suit), vulnerability: risk),
+            guard let reply = TakeoutAdvice(hand: partner, auction: .afterPartnerDouble(suit), vulnerability: risk),
                   case .bid(let bid) = reply.recommended, bid != .suit(2, suit),
-                  HandEvaluation(partner).highCardPoints <= 8 else { return nil }
-            return [Step(takeout: action), Step(takeout: reply)]
+                  let rebid = TakeoutAdvice(hand: bidder, auction: .rebid(opening: suit, reply: bid), vulnerability: risk)
+            else { return nil }
+            var line = [Step(takeout: action), Step(takeout: reply), Step(takeout: rebid)]
+            // Only close auctions with a known ending. A new suit or a strong
+            // NT rebid after a forced suit reply needs further judgement.
+            switch (bid, rebid.recommended) {
+            case (_, .bid(.pass)), (_, .bid(.noTrump(3))), (_, .bid(.suit(4, _))):
+                return line
+            case (.noTrump(1), .bid(.noTrump(2))):
+                let maximum = HandEvaluation(partner).highCardPoints == 9
+                line.append(Step(maximum ? .bid(3, nil) : .pass, "Partner invites game. Accept with nine at the top of the 6–9 range."))
+            case (.suit(let level, let major), .bid(.suit(let raised, let strain)))
+                where major.major && major == strain && raised == level + 1:
+                let points = HandEvaluation(partner).highCardPoints
+                guard points <= 5 else { return nil }
+                line.append(Step(.pass, "Partner invites with 16–18. Your five points or fewer leave game out of reach."))
+            default: return nil
+            }
+            return line
         case .bid(.suit(1, let overcall)):
             guard HandEvaluation(bidder).highCardPoints <= 14,
                   let reply = CompetitiveAdvice(hand: partner, auction: .advance(opening: suit, overcall: overcall), vulnerability: risk),

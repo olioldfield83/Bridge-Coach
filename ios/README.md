@@ -217,21 +217,24 @@ The drill skips unsupported decisions and leaves doubles for a separate lesson. 
 
 ## Takeout doubles
 
-East opens one of a suit and South decides whether to double, overcall or pass. Alternatively West opens, North qualifies for a double and East is assumed to pass. South sees only the auction, vulnerability and their own hand. The generator samples more West openings and reduces the frequency of direct passes and overcalls. All generation and feedback stay on device.
+Choose mixed practice, the initial decision, the response or the doubler’s rebid. Personalised practice uses the mix. All four options record one first answer per hand in the existing takeout total. Opponents pass after their opening. The rebid drill uses an East opening, South’s double and a reply selected from North’s actual cards. The advice sees only South’s hand, vulnerability and the calls.
 
 The teaching baseline is section C.3 of [Standard English Modern Acol](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf). Examples and explanations are original. The drill uses these simplified agreements.
 
 - Start with 12 high card points, at most two cards in the opening suit and at least three in each other suit. Compare this with the natural overcalls from competitive practice. Selected strong hands double first with a plan to show a long suit or 19–21 balanced later.
 - After a pass, choose an unbid suit cheaply with 0–8 or jump one level with 9–12. Prefer a major at equal length. With balanced shape, a guard and no unbid four-card major, practise 1NT with 6–9, 2NT with 10–12 and 3NT with 13–15. With 11+ and no clear choice, practise a forcing cue bid.
-- The generator skips many borderline hands. It does not teach penalty conversions, balancing doubles, negative doubles, intervening bids after a double or the actual rebid.
+- Only at favourable vulnerability, accept a light double as an alternative to Pass on 11 with four cards in every other suit and a small singleton. With 13–15 opposite a double, practise game in a clear five-card major, guarded 3NT or a forcing cue bid to investigate the fit.
+- For the doubler’s second turn we use teaching agreements. Pass with a normal minimum opposite a forced suit reply. With 16–18 and four-card major support invite opposite a cheap reply and bid game opposite a jump. Strong doubles can show a long suit or 19–21 balanced at the cheapest no-trump level. We also select clear replies to no-trump advances and forcing cue bids.
+- The drill skips ambiguous continuations, penalty conversions, balancing and further interference. Full auctions include only lines with a supported ending. Standalone rebid practice stops after the decision.
 
-At the bidding milestone after PR #16, check the spoken label for X, zero-point responses, jump levels, feedback on passing and retry in both positions.
+At the next milestone check each menu option and Next hand. Verify that East’s opening, South’s double, West’s pass, North’s reply and East’s pass appear in order. Check that retry keeps the cards, the first answer alone scores, and Our Acol System finds “doubler’s rebid”. Try a guided double in Full auctions and verify that the auction still counts once.
+
 
 ## Full auctions
 
 **Guided South** deals fresh boards and selects a sequence the existing teaching rules can finish. You see South’s hand and the calls so far. Choose a call, read the explanation, then continue with the coach’s call or retry. If you prefer your own call, switch to controlling all seats from that exact point on the same deal. No further automatic advice is given in that mode. The guided review shows the calls made on the coached line.
 
-The partnership exercises cover selected suit raises, weak twos, no-trump invitations, natural takeouts, Stayman and major fits. For example, after Stayman over 1NT, invite with 11–12 points and accept with 14. Selected competitive boards start with an opponent opening, followed by a simple overcall or a takeout double and a limited reply. Opponents otherwise pass by assumption. The coach filters out unsupported sequences including slam exploration and further interference. Its recommendation is one teaching line and other legal choices may be reasonable.
+The partnership exercises cover selected suit raises, weak twos, no-trump invitations, natural takeouts, Stayman and major fits. For example, after Stayman over 1NT, invite with 11–12 points and accept with 14. Selected competitive boards start with an opponent opening, followed by a simple overcall or a takeout double, partner’s response and the doubler’s rebid. Opponents otherwise pass by assumption. The coach filters out unsupported sequences including slam exploration and further interference. Its recommendation is one teaching line and other legal choices may be reasonable.
 
 **All four seats** deals an unrestricted board. Bid each hand in turn through seven no trumps, with doubles and redoubles when legal. Changing the mode with the picker starts a fresh board. Restart keeps the current board and vulnerability and goes back to the dealer. This ungraded mode does not record results.
 

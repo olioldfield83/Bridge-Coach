@@ -130,3 +130,85 @@ private func checkTakeout(_ cards: String, _ points: Int, _ auction: TakeoutAuct
         #expect(progress.missed.isEmpty)
     }
 }
+
+@Test func favourableLightDoubleNeedsTheShapeAndWorkingValues() throws {
+    let light = try checkTakeout("KQ74 A853 Q952 7", 11, .direct(.clubs), .pass, risk: .eastWest)
+    #expect(light.alternative == .double)
+    #expect(light.feedback(for: .double).contains("full credit"))
+    let hand = try holding("KQ74 A853 Q952 7")
+    let other = TakeoutAdvice(hand: hand, auction: .direct(.clubs), vulnerability: .both)
+    #expect(other?.alternative != .double)
+}
+
+@Test func gameStrengthAfterPartnerDoubles() throws {
+    let auction = TakeoutAuction.afterPartnerDouble(.hearts)
+    try checkTakeout("KQ874 83 A95 A72", 13, auction, .bid(.suit(4, .spades)))
+    try checkTakeout("KQ74 83 A952 A72", 13, auction, .bid(.suit(2, .hearts)))
+    try checkTakeout("K83 A72 A952 Q72", 13, auction, .bid(.noTrump(3)))
+}
+
+@Test func rebidDistinguishesForcedAndInvitationalReplies() throws {
+    let minimum = TakeoutAuction.rebid(opening: .clubs, reply: .suit(1, .spades))
+    let jump = TakeoutAuction.rebid(opening: .clubs, reply: .suit(2, .spades))
+    try checkTakeout("KQ74 A853 K95 72", 12, minimum, .pass)
+    try checkTakeout("KQ74 A853 K95 72", 12, jump, .pass)
+    try checkTakeout("AK74 AQ53 K95 72", 16, minimum, .bid(.suit(2, .spades)))
+    let game = try checkTakeout("AK74 AQ53 K95 72", 16, jump, .bid(.suit(4, .spades)))
+    #expect(!game.choices.contains(.double))
+    #expect(!game.choices.contains(.bid(.suit(2, .spades))))
+    #expect(!game.choices.contains(.bid(.noTrump(1))))
+}
+
+@Test func rebidUsesTheCheapestLegalLevelAndRecognisesCueBids() throws {
+    let first = TakeoutAuction.rebid(opening: .hearts, reply: .suit(1, .spades))
+    let second = TakeoutAuction.rebid(opening: .hearts, reply: .suit(2, .clubs))
+    let cue = TakeoutAuction.rebid(opening: .hearts, reply: .suit(2, .hearts))
+    try checkTakeout("AKQ A83 K954 K72", 19, first, .bid(.noTrump(1)))
+    try checkTakeout("AKQ A83 K954 K72", 19, second, .bid(.noTrump(2)))
+    try checkTakeout("AKQ742 A83 K9 J2", 17, second, .bid(.suit(2, .spades)))
+    try checkTakeout("AK74 72 Q853 K95", 12, cue, .bid(.suit(2, .spades)))
+    let hand = try holding("AK74 72 Q853 K95")
+    for invalid in [ResponseBid.pass, .suit(1, .diamonds), .suit(3, .hearts)] {
+        let auction = TakeoutAuction.rebid(opening: .hearts, reply: invalid)
+        #expect(TakeoutAdvice(hand: hand, auction: auction, vulnerability: .neither) == nil)
+    }
+}
+
+@Test func rebidAfterStoppedNoTrumpResponse() throws {
+    let one = TakeoutAuction.rebid(opening: .clubs, reply: .noTrump(1))
+    let two = TakeoutAuction.rebid(opening: .clubs, reply: .noTrump(2))
+    try checkTakeout("KQ74 A853 K95 72", 12, one, .pass)
+    try checkTakeout("AK74 AQ53 K95 72", 16, one, .bid(.noTrump(2)))
+    try checkTakeout("AK74 AQ53 K95 72", 16, two, .bid(.noTrump(3)))
+}
+
+@Test func targetedTakeoutModesKeepTheirRoleAndLegalChoices() throws {
+    for mode in TakeoutPractice.Mode.allCases {
+        var round = TakeoutPractice.deal(mode: mode)
+        let original = round.advice
+        switch (mode, original.auction) {
+        case (.mixed, _), (.direct, .direct), (.response, .afterPartnerDouble): break
+        case (.rebid, .rebid(let opening, let reply)):
+            var auction = Auction(dealer: .east)
+            for call in [AuctionCall.bid(1, opening), .double, .pass, AuctionCall(reply), .pass] {
+                let seat = try #require(auction.turn)
+                let accepted = auction.make(call, by: seat)
+                #expect(accepted)
+            }
+            #expect(auction.turn == .south)
+            for option in original.choices {
+                guard case .bid(let bid) = option else {
+                    Issue.record("Unexpected double")
+                    continue
+                }
+                #expect(auction.legalCalls.contains(AuctionCall(bid)))
+            }
+        default: Issue.record("Wrong takeout role")
+        }
+        round.choose(original.recommended)
+        #expect(round.answer == original.recommended)
+        round.retry()
+        #expect(round.answer == nil)
+        #expect(round.advice.auction == original.auction)
+    }
+}
