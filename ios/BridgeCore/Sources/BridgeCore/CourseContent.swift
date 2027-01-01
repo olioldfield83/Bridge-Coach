@@ -364,7 +364,7 @@ extension CourseUnit {
 
     private static let unit11 = CourseUnit(
         id: 11, title: "Find the opening lead",
-        guide: "First decide which suit to attack, then choose the card that tells partner something useful. For these exercises use the top of a touching honour sequence, fourth highest from length headed by an honour without a sequence, and high from a doubleton. Against a suit contract, a singleton may earn a ruff.",
+        guide: "First decide which suit to attack, then choose the card that tells partner something useful. For these exercises use the top of a touching honour sequence, fourth highest against no trumps from length headed by an honour without a sequence, and high from two small cards. Against no trumps lead the jack from K-J-10-x or the ten from A-10-9-x. Against a suit contract, a singleton may earn a ruff.",
         exercises: [
             CourseExercise("11.1", "QJT85 73 A82 953",
                            "Against 3NT you choose spades. Which card shows your sequence?", ["Q♠", "J♠", "8♠"],
@@ -373,8 +373,8 @@ extension CourseUnit {
                            "You attack hearts against 3NT. Which card is fourth highest?", ["J♥", "4♥", "6♥"],
                            "6♥", "Count king, jack, eight, six. The gap below the king means you have no touching honour sequence."),
             CourseExercise("11.3", "J52 93 KQJ8 9653",
-                           "West leads against 3NT. Which diamond forces out a higher honour while showing your sequence?", ["Q♦", "8♦", "K♦"],
-                           "K♦", "The king advertises the sequence. Once the ace has gone, the queen and jack can become winners."),
+                           "West leads against 3NT. Which diamond shows your sequence and aims to drive out the ace?", ["Q♦", "8♦", "K♦"],
+                           "K♦", "Declarer can duck the king. Once the ace has gone, the queen and jack can become winners."),
             CourseExercise("11.4", "9742 KT8 62 QT75",
                            "Partner bid diamonds. Against four hearts you lead that suit. Which diamond?", ["K♥", "6♦", "2♦"],
                            "6♦", "With only the six and two, start high. Playing the two later helps partner read the doubleton."),
@@ -391,8 +391,8 @@ extension CourseUnit {
                            "Against four spades you plan to cash a heart. Your agreement is ace from ace-king. Which card?", ["A♥", "6♥", "K♥"],
                            "A♥", "Start with the agreed ace. Look at dummy and partner’s signal before deciding whether to continue."),
             CourseExercise("11.9", "Q5 J842 7 K97642",
-                           "South declares four hearts. Which lead asks partner to return diamonds for a ruff?", ["2♣", "7♦", "Q♠"],
-                           "7♦", "The seven is your only diamond. Keep your trumps for a possible return."),
+                           "South declares four hearts. Which lead gives you a chance to ruff a diamond return?", ["2♣", "7♦", "Q♠"],
+                           "7♦", "The seven is your only diamond. Partner may be able to give you a ruff, but cannot tell from the seven alone that it is a singleton."),
             CourseExercise("11.10", "T86 Q73 A9842 63",
                            "Against 3NT you lead diamonds. Partner expects fourth highest. Which card?", ["2♦", "4♦", "8♦"],
                            "4♦", "The diamond order is ace, nine, eight, four, two. The four leaves one smaller card in your hand."),
@@ -409,7 +409,7 @@ extension CourseUnit {
                            "In 3NT, dummy has A Q J 8 of spades. With no outside entry to dummy, which spade should South cash first to run four tricks?", ["K♠", "3♠", "A♠"],
                            "K♠", "Cash the honour from the short side. Then lead the three across to dummy’s ace and cash the queen and jack."),
             CourseExercise("12.3", "754 AK3 862 KJ95",
-                           "In 3NT dummy holds A Q 6 of spades. You lead the four and West plays the two. Which card tries to win a trick if West holds the king?", ["A♠", "Q♠", "6♠"],
+                           "In 3NT dummy holds A Q 6 of spades. You lead the four and West plays the two. Which card tries to win this trick while keeping the ace if West holds the king?", ["A♠", "Q♠", "6♠"],
                            "Q♠", "Play the queen while the ace is still available. This finesse loses if East holds the king."),
             CourseExercise("12.4", "AKQJ7 843 A63 72",
                            "In four spades dummy has three low spades. How many trumps do the opponents hold between them at the start?", ["6", "4", "5"],
@@ -422,7 +422,7 @@ extension CourseUnit {
                            "Diamonds", "The king through nine form a solid run beneath the ace. Once it takes one of them, four remain."),
             CourseExercise("12.7", "AK4 Q873 KJ5 A83",
                            "In 3NT dummy has 7, 6 and 2 of diamonds. You want to finesse against East’s queen of diamonds. From which hand should you lead a diamond?", ["Dummy", "Either hand", "South"],
-                           "Dummy", "Lead low from North so East plays before your king and jack. Try the jack if East follows low."),
+                           "Dummy", "Lead low from North so East plays before your king and jack. Try the jack if East follows low. West can still win with the ace even when East holds the queen."),
             CourseExercise("12.8", "QJ95 A8 743 AK62",
                            "In 3NT dummy has three small clubs. How many club tricks are certain without relying on a favourable split?", ["4", "3", "2"],
                            "2", "The ace and king are immediate winners. The six and two need help from the distribution or other plays."),
@@ -431,6 +431,6 @@ extension CourseUnit {
                            "1", "You started with eight hearts between you. Four of the missing five have appeared."),
             CourseExercise("12.10", "KJ8 642 AQ9 KQ73",
                            "In 3NT dummy has A 5 of clubs and no outside entry. To cash the three top clubs without blocking, which honour do you play first?", ["A♣", "Q♣", "K♣"],
-                           "A♣", "Cash the short ace first, then use the five to return to the king and queen. This keeps the long hand on lead."),
+                           "A♣", "If starting in South, lead a low club to the short ace. Then use the five to return to the king and queen. This keeps the long hand on lead."),
         ])
 }

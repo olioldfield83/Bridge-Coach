@@ -34,16 +34,26 @@ public struct LeadAdvice: Sendable {
         let ranks = hand.ranks(in: suit)
         guard let top = ranks.first, suit != game.trump else { return nil }
         let cardRank: Rank
-        if ranks.count >= 3, top.rawValue >= Rank.jack.rawValue,
+        if ranks.count >= 3, top.rawValue >= Rank.ten.rawValue,
            top.rawValue - ranks[2].rawValue == 2 {
             cardRank = top
-            reason = "The three highest cards touch. Start with the top of the sequence to tell partner about the honours underneath."
+            reason = "The three highest cards touch. Start with the top of the sequence to show partner the run of touching cards."
         } else if game == .noTrump {
-            guard ranks.count >= 4, top.rawValue >= Rank.jack.rawValue,
-                  top.rawValue - ranks[1].rawValue > 1,
-                  ranks[1].rawValue < Rank.jack.rawValue || ranks[1].rawValue - ranks[2].rawValue > 1 else { return nil }
-            cardRank = ranks[3]
-            reason = "There is no leading sequence. Count down from your highest card. Fourth highest leaves three higher cards in your hand."
+            guard ranks.count >= 4, top.rawValue >= Rank.jack.rawValue else { return nil }
+            let second = ranks[1]
+            let third = ranks[2]
+            if top.rawValue - second.rawValue == 1 {
+                // K-Q-10-x, Q-J-9-x or J-10-8-x. Skip ambiguous bare pairs.
+                guard second.rawValue - third.rawValue == 2 else { return nil }
+                cardRank = top
+                reason = "Your top two cards touch and the next is only one rank short of a full run. Lead the top of this broken sequence."
+            } else if second.rawValue >= Rank.ten.rawValue && second.rawValue - third.rawValue == 1 {
+                cardRank = second
+                reason = "The \(second.symbol) and \(third.symbol) touch below a higher honour. Lead the \(second.symbol), the top of this interior sequence, and keep the higher honour."
+            } else {
+                cardRank = ranks[3]
+                reason = "There is no leading sequence. Count down from your highest card. Fourth highest leaves three higher cards in your hand."
+            }
         } else if top == .ace && ranks.contains(.king) {
             cardRank = .ace
             reason = "Our agreement is ace from ace–king. You can see dummy and partner’s signal before deciding whether to continue."

@@ -54,7 +54,7 @@ public struct Lesson: Identifiable, Sendable {
             question: "To finesse against West’s possible king, which heart do you play from dummy?",
             choices: [
                 Choice(text: "A♥", recommended: false,
-                       explanation: "The ace wins now, but West can keep the king over your queen. A finesse tries to win the queen while you still hold the ace."),
+                       explanation: "West has already played low. Taking the ace now misses the chance to win the queen while the ace still protects it."),
                 Choice(text: "Q♥", recommended: true,
                        explanation: "West has already played low. The queen wins if West holds the king. It can lose to East, even when the decision was sound."),
                 Choice(text: "5♥", recommended: false,
