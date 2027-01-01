@@ -340,6 +340,108 @@ private struct ProgressDashboard: View {
     }
 }
 
+private struct AcolReferenceButton: View {
+    @State private var presented = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Button { presented = true } label: {
+            Label("Our Acol System", systemImage: "books.vertical")
+                .font(.headline).frame(minHeight: 44)
+        }
+        .sheet(isPresented: $presented) {
+            AcolReferenceView().tint(scheme == .dark ? Color.mint : felt)
+        }
+    }
+}
+
+private struct AcolReferenceView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        let matches = AcolReference.search(query)
+        NavigationStack {
+            List {
+                if query.isEmpty {
+                    Section {
+                        Text("Four-card majors · 12–14 no trump · No transfers").font(.headline)
+                        Text("These are Bridge Coach’s partnership agreements. Other Acol partnerships may choose different ranges.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(AcolReference.Group.allCases, id: \.self) { group in
+                    let topics = matches.filter { $0.group == group }
+                    if !topics.isEmpty {
+                        Section(group.rawValue) {
+                            ForEach(topics) { topic in
+                                NavigationLink {
+                                    AcolTopicView(topic: topic)
+                                } label: {
+                                    Text(topic.title).fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if matches.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
+            .navigationTitle("Our Acol System")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Try 2NT, doubles or RKCB")
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
+
+private struct AcolTopicView: View {
+    let topic: AcolReference
+
+    var body: some View {
+        List {
+            Section {
+                Text(topic.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                bridgeText(topic.guide)
+            }
+            ForEach(topic.notes.indices, id: \.self) { index in
+                let note = topic.notes[index]
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        bridgeText(note.heading).font(.headline).accessibilityAddTraits(.isHeader)
+                        bridgeText(note.text)
+                    }.padding(.vertical, 4)
+                }
+            }
+        }
+        .navigationTitle("Lesson \(topic.id)")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func bridgeText(_ value: String) -> some View {
+        var styled = AttributedString()
+        var start = value.startIndex
+        for index in value.indices where value[index] == "♥" || value[index] == "♦" {
+            styled.append(AttributedString(String(value[start..<index])))
+            var suit = AttributedString(String(value[index]))
+            suit.foregroundColor = ruby
+            styled.append(suit)
+            start = value.index(after: index)
+        }
+        styled.append(AttributedString(String(value[start...])))
+        let spoken = value.replacingOccurrences(of: "♠", with: " spades ")
+            .replacingOccurrences(of: "♥", with: " hearts ")
+            .replacingOccurrences(of: "♦", with: " diamonds ")
+            .replacingOccurrences(of: "♣", with: " clubs ")
+            .replacingOccurrences(of: "NT", with: " no trumps ")
+        return Text(styled).accessibilityLabel(Text(spoken))
+    }
+}
+
 private struct HomeView: View {
     @EnvironmentObject private var learning: LearningStore
     @State private var showingProgress = false
@@ -394,6 +496,7 @@ private struct HomeView: View {
                             }
                         }.padding(.vertical, 6)
                     }
+                    AcolReferenceButton()
                 }
                 Section {
                     Button {
@@ -1302,6 +1405,7 @@ private struct BidPracticeView<Round: BidRound>: View {
                         DisclosureGroup("Our Acol agreements") {
                             Text(Round.agreements)
                                 .font(.subheadline).padding(.vertical, 8)
+                            AcolReferenceButton()
                         }
                     }
                     .padding().frame(maxWidth: 620)
@@ -1829,6 +1933,7 @@ private struct LeadTrainer: View {
                         Text("You’ve chosen to lead \(suit.name.lowercased()). Which card?").font(.headline)
                         DisclosureGroup("Our lead agreements") {
                             Text("Against no trumps lead the top of a sequence, including a broken sequence like K-Q-10-4. With an interior sequence like K-J-10-4 or A-10-9-8, lead the jack or ten respectively. Otherwise lead fourth highest from length headed by an honour. Against suits use ace from ace–king, king from king–queen and high from two small cards.")
+                            AcolReferenceButton()
                         }
                         let candidates = round.hand.cards.filter { $0.suit == suit }
                         CardChoices(cards: candidates, legal: round.answer == nil ? candidates : []) { card in

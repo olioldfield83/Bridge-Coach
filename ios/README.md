@@ -2,6 +2,12 @@
 
 The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Appearance and learning progress survive relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
 
+## Our Acol System
+
+Open **Our Acol System** below the course on Home, or expand **Our Acol agreements** in bidding practice or **Our lead agreements** during lead card selection. The offline reference uses the same guides as the course, with extra examples. It has no access to progress or the current deal.
+
+At the next simulator milestone, search for **2NT** and compare the two response levels in lesson 6. Search for **take-out doubles** and check lessons 8 and 9, then **RKCB** for lesson 16. Try an unknown term and clear it. During a practice hand, open a topic, go back and tap Done. Check that the hand, feedback and totals are unchanged. Check larger text, VoiceOver and both appearances on iPhone and iPad.
+
 ## Advanced bidding
 
 Open **Advanced bidding** for fresh South hands with specified auction situations. The trainer evaluates the visible holding under the stated agreements. The other three hands are not simulated. The separate **Full auctions** trainer still uses its original guided sequences. See [PR24–26 simulator checks](PROGRESS-MILESTONE.md).
