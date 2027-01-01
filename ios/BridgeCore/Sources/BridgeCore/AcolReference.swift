@@ -88,6 +88,8 @@ public struct AcolReference: Identifiable, Sendable {
         ],
         8: [
             Note("Normal takeout double", "Start with 12 HCP, at most two cards in their suit and at least three in every other suit. Over 1♥, a 4–1–4–4 hand can support any reply. A good five-card spade suit can make 1♠ preferable."),
+            Note("Balancing doubles", "West opens 1♥ and both North and East pass. Your pass would end the auction. In this protective seat, you can allow roughly three points for partner. With four spades, a singleton heart and both minors four cards long, consider doubling from 9 HCP. At nine, vulnerable, we also accept Pass."),
+            Note("Protective no trumps", "With a balanced hand, protective 1NT shows 11–14. Our examples have a stopper. With 15–18 and a stopper, double first and plan a minimum no-trump rebid. Compare the 16–18 direct 1NT overcall."),
             Note("A close double", "With 11 HCP, four cards in every unbid suit and a small singleton in their suit, the trainer accepts a light double when only the opponents are vulnerable. Pass is still the cautious choice."),
             Note("Doubler’s rebid", "After 1♣ – Double – Pass – 1♠ – Pass, partner may have nothing. Usually pass with 12–15. With 16–18 and four spades raise to 2♠. If partner had jumped to 2♠ instead, the same extra strength and fit justify 4♠."),
             Note("Rebid no trumps", "With 19–21 balanced, a stopper and no major fit, bid the cheapest no trump after partner’s forced suit reply. Over 1♠ bid 1NT. Over 2♦ bid 2NT. If partner instead bids 1NT on 6–9, your 19 already takes you to game."),
@@ -98,7 +100,9 @@ public struct AcolReference: Identifiable, Sendable {
             Note("When to choose no trumps", "Prefer a clear major fit. Without an unbid four-card major, look for a balanced hand with protection in their suit, such as K–J–7. Partner is likely to be short there."),
             Note("Game strength", "With 13–15 and one clear five-card or longer major, bid game opposite a normal double. With only four cards, a cue bid can check for a fit. With a guard and no unbid four-card major, consider 3NT on a balanced hand."),
             Note("Forcing cue bid", "With 11+ and no clear choice, bid their suit. After 1♦ – Double – Pass, 2♦ asks partner to help find a fit. Neither player passes until a suit is agreed."),
-            Note("Can I pass?", "Passing leaves their contract doubled if opener passes. Only consider this with exceptional trumps. The drill assumes no intervention after the double and skips penalty conversions.")
+            Note("Penalty conversion", "After 1♥ – Double – Pass, your pass leaves 1♥ doubled if West passes too. With ♥A K Q J 6 and a side ace, consider defending. Five small hearts offer much less defence. With those and four spades, bid 1♠ on a weak hand."),
+            Note("After interference", "After 1♦ – Double – 1♠ the new bid cancels partner’s double. You can pass with little to offer. With five good hearts and 7 HCP, compete with 2♥. After 1NT a suit bid must start at the two level. After a redouble the original contract is still live. With a clear long suit and few values show partner a cheap escape."),
+            Note("Responsive double", "After 1♣ – Double – 2♣, double again with both four-card majors and useful values. After 1♥ – Double – 2♥, our double shows both minors without four spades. These exercises use 8–10 HCP. The agreement applies after a raise, not a change of suit.")
         ],
         10: [Note("Counting tricks", "3NT needs nine tricks and 4♥ needs ten. In 1♥ – 3♥ – 4♥ with opponents passing, opener first named hearts and becomes declarer.")],
         11: [Note("Against a suit contract", "From A–K lead the ace. From K–Q lead the king. From two small cards lead the higher one if you choose that suit.")],

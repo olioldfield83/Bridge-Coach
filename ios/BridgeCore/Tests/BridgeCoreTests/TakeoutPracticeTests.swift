@@ -188,6 +188,7 @@ private func checkTakeout(_ cards: String, _ points: Int, _ auction: TakeoutAuct
         let original = round.advice
         switch (mode, original.auction) {
         case (.mixed, _), (.direct, .direct), (.response, .afterPartnerDouble): break
+        case (.balancing, .balancing), (.penalty, .afterPartnerDouble), (.interference, .interference): break
         case (.rebid, .rebid(let opening, let reply)):
             var auction = Auction(dealer: .east)
             for call in [AuctionCall.bid(1, opening), .double, .pass, AuctionCall(reply), .pass] {
