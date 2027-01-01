@@ -5,14 +5,20 @@ public struct CourseExercise: Identifiable, Sendable {
     public let choices: [String]
     public let answer: String
     public let explanation: String
+    public let alternative: String?
+
+    public func accepts(_ choice: String) -> Bool {
+        choice == answer || choice == alternative
+    }
 
     init(_ id: String, _ cards: String, _ question: String, _ choices: [String],
-         _ answer: String, _ explanation: String) {
+         _ answer: String, _ explanation: String, alternative: String? = nil) {
         self.id = id
         holding = cards.split(separator: " ").map(String.init)
         self.question = question
         self.choices = choices
         self.answer = answer
+        self.alternative = alternative
         self.explanation = explanation
     }
 }
@@ -34,7 +40,7 @@ public struct CourseProgress: Sendable {
 
     public func needsReview(_ question: CourseExercise) -> Bool {
         guard let response = responses[question.id] else { return false }
-        return response != question.answer
+        return !question.accepts(response)
     }
 
     public var missed: [CourseExercise] {

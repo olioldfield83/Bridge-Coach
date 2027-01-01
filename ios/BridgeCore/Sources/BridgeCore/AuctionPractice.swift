@@ -4,10 +4,24 @@ public struct AuctionPractice: Sendable {
     public struct Step: Sendable {
         public let call: AuctionCall
         public let reason: String
+        public let alternative: AuctionCall?
+
+        init(takeout advice: TakeoutAdvice) {
+            func convert(_ action: TakeoutCall) -> AuctionCall {
+                switch action {
+                case .double: .double
+                case .bid(let bid): AuctionCall(bid)
+                }
+            }
+            call = convert(advice.recommended)
+            reason = advice.explanation
+            alternative = advice.alternative.map(convert)
+        }
 
         init(_ call: AuctionCall, _ reason: String) {
             self.call = call
             self.reason = reason
+            alternative = nil
         }
     }
 
@@ -134,12 +148,12 @@ public struct AuctionPractice: Sendable {
                   let reply = TakeoutAdvice(hand: partner, auction: .afterPartnerDouble(suit), vulnerability: risk),
                   case .bid(let bid) = reply.recommended, bid != .suit(2, suit),
                   HandEvaluation(partner).highCardPoints <= 8 else { return nil }
-            return [Step(.double, action.explanation), Step(AuctionCall(bid), reply.explanation)]
+            return [Step(takeout: action), Step(takeout: reply)]
         case .bid(.suit(1, let overcall)):
             guard HandEvaluation(bidder).highCardPoints <= 14,
                   let reply = CompetitiveAdvice(hand: partner, auction: .advance(opening: suit, overcall: overcall), vulnerability: risk),
                   reply.recommended == .pass || reply.recommended == .suit(2, overcall) else { return nil }
-            return [Step(.bid(1, overcall), action.explanation), Step(AuctionCall(reply.recommended), reply.explanation)]
+            return [Step(takeout: action), Step(AuctionCall(reply.recommended), reply.explanation)]
         default: return nil
         }
     }
