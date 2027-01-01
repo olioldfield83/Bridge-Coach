@@ -2,6 +2,22 @@
 
 The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Appearance and learning progress survive relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
 
+## Personalised practice
+
+Open **Personalised practice** on Home or under **My Progress → Where to focus**. Preview six hands, start the session, answer each hand and select **See results** after the last one. **Plan another session** recalculates the mix.
+
+- Use the same comparison as My Progress. The lowest first-choice accuracy among eligible trainers determines the focus. Whole auctions and declarer contracts are separate measures.
+- Before a comparison is available, use missed course questions from lessons 3–9 and 11. Multiple misses in the same topic do not multiply its weight. If there is no matching miss, play one hand per trainer.
+- Normally four hands go to the focus topics in rotation and two go to other, less practised topics. If five or six topics tie for priority, each gets a turn.
+- The plan stays fixed during play. The first answer per hand updates the existing on-device totals immediately. Retry keeps the same cards and score. Leaving early keeps submitted results and discards the unfinished plan. The course review list changes only when you answer the actual course questions.
+
+### Personalised practice milestone checks
+
+1. On a fresh simulator verify that all six trainers appear once. Leave before answering and check that totals stay at zero.
+2. Miss lesson 9 question 4 with 1♠. Expect four takeout hands. Correct it with 1NT and check that the next preview returns to mixed practice.
+3. With five or more hands in two trainers with differing accuracy, compare the focus with My Progress. Check that consecutive hands in the same trainer reset the cards and feedback.
+4. Retry a wrong answer, then finish. Check the first-answer summary by topic and verify that exactly six results were added. Start a fresh session, answer once and leave. Confirm that one extra result survives relaunch.
+
 ## My Progress
 
 Open **My Progress** from Home to review course completion by lesson, correct missed questions and see practice results. The app uses the existing app-only UserDefaults store. The versioned key `bridgeCoach.learning.v1` contains starter topics, latest course choices, aggregate counts and up to 20 dated practice outcomes (including the contract for declarer play). Full deals, individual bids in random practice and trick histories are not persisted. There is no account or cross-device sync.
