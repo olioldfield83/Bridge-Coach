@@ -2,16 +2,42 @@
 
 The SwiftUI app uses the local BridgeCore package for an offline Acol course, three starter questions, random bidding practice and full auctions. Appearance and learning progress survive relaunch. There is no network service, sign-in, analytics, payment or API key. The web prototype in the repository root remains separate.
 
+## Advanced bidding
+
+Open **Advanced bidding** for fresh South hands with specified auction situations. The trainer evaluates the visible holding under the stated agreements. The other three hands are not simulated. The separate **Full auctions** trainer still uses its original guided sequences. See [PR24–26 simulator checks](PROGRESS-MILESTONE.md).
+
+The [EBU Standard English Modern Acol notes](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf) inform the negative double, fourth-suit and traditional Blackwood examples. These lessons use our partnership choices, including no transfers and a natural 10-point minimum for a two-level new suit. They cover selected auctions, not every possible application of a convention.
+
+- After Stayman, match a four-card major where possible. A heart reply may still conceal spades, so the trainer skips unresolved spade enquiries.
+- After a one-level major overcall of partner’s minor, distinguish four cards in the other major from a natural five-card response.
+- With game values and three suits bid naturally, ask for help via the fourth suit or show a clear no-trump stop with no major fit. The three-level enquiry forces game.
+- With spades agreed, count aces over 4NT and kings after 5NT when all aces are accounted for. This is traditional Blackwood, without key cards. A direct 4NT raise of the 12–14 opening is quantitative. The trainer skips borderline 13-point replies.
+
+Advanced bidding has its own first-choice totals. It enters the personalised mix after an advanced practice result or a matching missed lesson when there is no accuracy comparison. No new storage format is required. Existing identifiers and saved results are preserved.
+
 ## Personalised practice
 
 Open **Personalised practice** on Home or under **My Progress → Where to focus**. Preview six hands, start the session, answer each hand and select **See results** after the last one. **Plan another session** recalculates the mix.
 
 - Use the same comparison as My Progress. The lowest first-choice accuracy among eligible trainers determines the focus. Whole auctions and declarer contracts are separate measures.
-- Before a comparison is available, use missed course questions from lessons 3–9 and 11. Multiple misses in the same topic do not multiply its weight. If there is no matching miss, play one hand per trainer.
+- Before a comparison is available, use missed course questions from lessons 3–9, 11 and 13–16. Multiple misses in the same topic do not multiply its weight. If there is no matching miss, play one hand from each of the six least practised eligible topics.
 - Normally four hands go to the focus topics in rotation and two go to other, less practised topics. If five or six topics tie for priority, each gets a turn.
 - The plan stays fixed during play. The first answer per hand updates the existing on-device totals immediately. Retry keeps the same cards and score. Leaving early keeps submitted results and discards the unfinished plan. The course review list changes only when you answer the actual course questions.
 
-### Personalised practice milestone checks
+### Advanced bidding
+
+Open **Advanced bidding** for fresh South hands with specified auction situations. The trainer evaluates the visible holding under the stated agreements. The other three hands are not simulated. The separate **Full auctions** trainer still uses its original guided sequences. See [PR24–26 simulator checks](PROGRESS-MILESTONE.md).
+
+The [EBU Standard English Modern Acol notes](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf) inform the negative double, fourth-suit and traditional Blackwood examples. These lessons use our partnership choices, including no transfers and a natural 10-point minimum for a two-level new suit. They cover selected auctions, not every possible application of a convention.
+
+- After Stayman, match a four-card major where possible. A heart reply may still conceal spades, so the trainer skips unresolved spade enquiries.
+- After a one-level major overcall of partner’s minor, distinguish four cards in the other major from a natural five-card response.
+- With game values and three suits bid naturally, ask for help via the fourth suit or show a clear no-trump stop with no major fit. The three-level enquiry forces game.
+- With spades agreed, count aces over 4NT and kings after 5NT when all aces are accounted for. This is traditional Blackwood, without key cards. A direct 4NT raise of the 12–14 opening is quantitative. The trainer skips borderline 13-point replies.
+
+Advanced bidding has its own first-choice totals. It enters the personalised mix after an advanced practice result or a matching missed lesson when there is no accuracy comparison. No new storage format is required. Existing identifiers and saved results are preserved.
+
+## Personalised practice milestone checks
 
 1. On a fresh simulator verify that all six trainers appear once. Leave before answering and check that totals stay at zero.
 2. Miss lesson 9 question 4 with 1♠. Expect four takeout hands. Correct it with 1NT and check that the next preview returns to mixed practice.
@@ -37,7 +63,7 @@ Open **My Progress** from Home to review course completion by lesson, correct mi
 
 ## Acol course
 
-Open **Acol course** on the home screen. The 12 lessons each contain ten original exercises with three choices and an explanation. There are 110 distinct starting hands and ten questions about reading auctions. These are separate from the three starter questions and the random trainers.
+Open **Acol course** on the home screen. The 16 lessons each contain ten original exercises with three choices and an explanation. There are 150 distinct starting hands and ten questions about reading auctions. These are separate from the three starter questions and the random trainers.
 
 | Lessons | Focus |
 | --- | --- |
@@ -46,8 +72,12 @@ Open **Acol course** on the home screen. The 12 lessons each contain ten origina
 | 7–9 | Weigh vulnerability, decide when to double and respond to a takeout double |
 | 10 | Identify declarer, leader, legal calls and trick targets |
 | 11–12 | Choose an opening lead and plan individual declarer decisions |
+| 13 | Continue after Stayman |
+| 14 | Use a negative double |
+| 15 | Ask with the fourth suit |
+| 16 | Explore a small slam |
 
-The course uses our stated Acol agreements. These are practice choices that can vary between partnerships. All examples and explanations were created for this app. No external lesson bank, images, recordings or player data are included. The written answer key for lessons 1–9 is checked against the same BridgeCore rules used in random practice.
+The course uses our stated Acol agreements. These are practice choices that can vary between partnerships. All examples and explanations were created for this app. No external lesson bank, images, recordings or player data are included. The written answer key for lessons 1–9 and 13–16 is checked against the same BridgeCore rules used in random practice.
 
 Use the question menu to revisit any exercise. Reopening a lesson starts at its first unanswered question, or question one if complete. Review uses a snapshot of missed questions so correcting an answer cannot move the next question out of reach. The latest answer determines review status. Progress is shared across app windows on the device and is independent of the starter questions.
 

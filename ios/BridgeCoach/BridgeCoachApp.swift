@@ -148,7 +148,7 @@ private struct PersonalisedPracticeView: View {
             case .missedLessons:
                 Text("We’re using the topics of your missed course questions until practice scores show a clear difference.")
             case .mixed:
-                Text("Try one hand in each bidding and lead trainer. Once two topics have five hands each and different scores, we’ll focus on the lower scores.")
+                Text("Try six different bidding and lead topics. Once two topics have five hands each and different scores, we’ll focus on the lower scores.")
             }
             ForEach(plan.focus, id: \.self) { area in
                 let stats = learning.data.stats(area)
@@ -211,6 +211,7 @@ private struct PersonalisedPracticeView: View {
         case .competition: BidPracticeView<CompetitivePractice>(focusHand: controls)
         case .takeout: BidPracticeView<TakeoutPractice>(focusHand: controls)
         case .lead: LeadTrainer(focusHand: controls)
+        case .advanced: BidPracticeView<AdvancedPractice>(focusHand: controls)
         case .auction, .declarer: EmptyView()
         }
     }
@@ -353,6 +354,7 @@ private struct HomeView: View {
     @State private var practisingBids = false
     @State private var practisingResponses = false
     @State private var practisingRebids = false
+    @State private var practisingAdvanced = false
     @State private var practisingAuctions = false
     @State private var practisingDoubles = false
     @State private var practisingCompetition = false
@@ -459,6 +461,15 @@ private struct HomeView: View {
                         }
                         .padding(.vertical, 6)
                     }
+                    Button { practisingAdvanced = true } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "graduationcap.fill").font(.title3).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Advanced bidding").font(.headline)
+                                Text("Stayman, negative doubles, fourth suit and slams").font(.subheadline)
+                            }
+                        }.padding(.vertical, 6)
+                    }
                     Button {
                         practisingAuctions = true
                     } label: {
@@ -542,6 +553,9 @@ private struct HomeView: View {
         }
         .sheet(isPresented: $practisingDoubles) {
             BidPracticeView<TakeoutPractice>().tint(scheme == .dark ? Color.mint : felt)
+        }
+        .sheet(isPresented: $practisingAdvanced) {
+            BidPracticeView<AdvancedPractice>().tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $practisingAuctions) {
             FullAuctionView().tint(scheme == .dark ? Color.mint : felt)
@@ -1124,6 +1138,18 @@ extension TakeoutPractice: BidRound {
     fileprivate func feedback(for bid: TakeoutCall) -> String { advice.feedback(for: bid) }
 }
 
+extension AdvancedPractice: BidRound {
+    fileprivate static var area: PracticeArea { .advanced }
+    fileprivate static var title: String { "Advanced bidding" }
+    fileprivate static var question: String { "Choose your call" }
+    fileprivate static var agreements: String {
+        "After Stayman, invite on 11–12 and bid game on 13–15. We play natural weak takeouts without transfers. After interference, X is a negative double by responder. The fourth suit asks for more information at the two level and forces to game at the three level. Direct 4NT over 1NT invites slam. After agreement of a suit we use traditional Blackwood. See Acol course lessons 13–16."
+    }
+    fileprivate var auction: PracticeAuction { .advanced(position) }
+    fileprivate var alternative: TakeoutCall? { nil }
+    fileprivate func feedback(for bid: TakeoutCall) -> String { explanation }
+}
+
 private extension Vulnerability {
     var label: String {
         switch self {
@@ -1141,6 +1167,7 @@ private enum PracticeAuction {
     case rebid(OpeningBid, ResponseBid)
     case competitive(CompetitiveAuction)
     case takeout(TakeoutAuction)
+    case advanced(AdvancedPosition)
 }
 
 private struct AuctionView: View {
@@ -1149,6 +1176,8 @@ private struct AuctionView: View {
 
     var body: some View {
         switch auction {
+        case .advanced(let position):
+            Text(position.prompt).font(.headline)
         case .opening:
             Text("You deal.")
         case .response(let opening):
