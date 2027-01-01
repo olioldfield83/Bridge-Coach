@@ -4,9 +4,11 @@ import BridgeCore
 
 @main
 struct BridgeCoachApp: App {
+    @StateObject private var learning = LearningStore()
+
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            HomeView().environmentObject(learning)
         }
     }
 }
@@ -77,12 +79,147 @@ private extension Lesson.Topic {
     }
 }
 
+@MainActor
+private final class LearningStore: ObservableObject {
+    @Published var data = LearningProgress.load(from: .standard) {
+        didSet { data.save(to: .standard) }
+    }
+
+    func add(_ result: PracticeResult?) {
+        if let result { data.add(result) }
+    }
+}
+
+private struct ProgressDashboard: View {
+    @EnvironmentObject private var learning: LearningStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmReset = false
+    @State private var review: [CourseExercise] = []
+    @State private var showReview = false
+
+    private var data: LearningProgress { learning.data }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Acol course") {
+                    let answered = data.course.responses.count
+                    let missed = data.course.missed
+                    ProgressView(value: Double(answered), total: Double(CourseUnit.exercisesCount)) {
+                        Text("\(answered) of \(CourseUnit.exercisesCount) answered")
+                    }
+                    Text("\(answered - missed.count) correct · \(missed.count) to review")
+                    if !missed.isEmpty {
+                        Button("Review missed questions") {
+                            review = missed
+                            showReview = true
+                        }
+                    }
+                    DisclosureGroup("Lesson breakdown") {
+                        ForEach(CourseUnit.all) { unit in
+                            let count = data.course.answered(in: unit)
+                            let errors = unit.exercises.filter { data.course.needsReview($0) }.count
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(unit.title)
+                                Text("\(count) answered · \(count - errors) correct · \(errors) to review")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }.accessibilityElement(children: .combine)
+                        }
+                    }
+                    Text("Starter topics answered · \(data.session.answered.count) of \(Lesson.samples.count)")
+                        .font(.subheadline)
+                }
+                Section("Practice hands") {
+                    Text("\(data.hands) hands recorded").font(.title2.bold())
+                    if data.hands == 0 {
+                        Text("Answer a random practice hand or finish a guided auction or contract to see your results.")
+                    }
+                    ForEach(PracticeArea.allCases, id: \.self) { area in
+                        areaRow(area)
+                    }
+                    DisclosureGroup("How results are counted") {
+                        Text("Each random hand counts once. Your first choice counts, including accepted alternatives. A guided auction counts when completed and needs a good first call at every South decision. Free auctions and skipped hands are excluded.")
+                        Text("Declarer results use the first completed play of a deal. Replays do not add hands. Course questions use your latest answer and are separate from practice hands.")
+                    }
+                }
+                Section("Where to focus") {
+                    if let comparison = data.comparison {
+                        Text("Strongest · " + comparison.strongest.map(\.title).joined(separator: ", "))
+                        Text("Practise next · " + comparison.practise.map(\.title).joined(separator: ", "))
+                    } else {
+                        Text("Complete five hands in each of two bidding or lead trainers. A comparison appears when their accuracy differs.")
+                    }
+                    Text("Compares single decisions with at least five hands per topic.").font(.footnote).foregroundStyle(.secondary)
+                }
+                if !data.recent.isEmpty {
+                    Section("Recent practice · last \(data.recent.count)") {
+                        ForEach(data.recent.indices, id: \.self) { index in
+                            let item = data.recent[index]
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(item.area.title).font(.headline)
+                                Text(resultLabel(item))
+                                Text(item.date.formatted(date: .abbreviated, time: .shortened))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }.accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+                Section {
+                    Button("Reset all learning progress", role: .destructive) { confirmReset = true }
+                } footer: {
+                    Text("Saved on this device. Only the latest 20 practice results are listed. Totals include older hands.")
+                }
+            }
+            .navigationTitle("My Progress")
+            .toolbar { Button("Done") { dismiss() } }
+            .navigationDestination(isPresented: $showReview) {
+                if !review.isEmpty {
+                    CourseRound(unit: nil, questions: review, progress: $learning.data.course)
+                }
+            }
+            .confirmationDialog("Delete all learning progress?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Delete all learning progress", role: .destructive) { learning.data = LearningProgress() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This clears course answers, starter progress, statistics and history on this device. Your appearance setting stays the same.")
+            }
+        }
+    }
+
+    private func areaRow(_ area: PracticeArea) -> some View {
+        let stats = data.stats(area)
+        return VStack(alignment: .leading, spacing: 5) {
+            Text(area.title).font(.headline)
+            if let rate = stats.rate {
+                let percentage = rate.formatted(.percent.precision(.fractionLength(0)))
+                if area == .declarer {
+                    Text("\(stats.successes) made · \(stats.hands - stats.successes) down · \(percentage) made")
+                } else {
+                    Text("\(stats.successes) of \(stats.hands) correct · \(percentage)")
+                }
+                ProgressView(value: rate).accessibilityHidden(true)
+            } else {
+                Text("No hands yet").foregroundStyle(.secondary)
+            }
+        }.accessibilityElement(children: .combine)
+    }
+
+    private func resultLabel(_ result: PracticeResult) -> String {
+        if let contract = result.contract {
+            return contract + (result.success ? " · Made" : " · Down")
+        }
+        return result.success ? "Correct" : "Needs practice"
+    }
+}
+
 private struct HomeView: View {
+    @EnvironmentObject private var learning: LearningStore
+    @State private var showingProgress = false
     @State private var selection: Lesson.Topic?
-    @State private var session = PracticeSession()
+    private var session: PracticeSession { learning.data.session }
     @State private var settings = false
     @State private var showingDeal = false
-    @State private var course = CourseProgress()
+    private var course: CourseProgress { learning.data.course }
     @State private var showingTable = false
     @State private var showingLeads = false
     @State private var showingCourse = false
@@ -111,6 +248,10 @@ private struct HomeView: View {
                     .listRowBackground(Color.clear)
                 }
                 Section {
+                    Button { showingProgress = true } label: {
+                        Label("My Progress", systemImage: "chart.bar.fill")
+                            .font(.headline).frame(minHeight: 44)
+                    }
                     Button { showingCourse = true } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "book.fill").font(.title3).frame(width: 32)
@@ -242,7 +383,7 @@ private struct HomeView: View {
             }
         } detail: {
             if let lesson = Lesson.samples.first(where: { $0.topic == selection }) {
-                ExerciseView(lesson: lesson, session: $session, selection: $selection)
+                ExerciseView(lesson: lesson, session: $learning.data.session, selection: $selection)
                     .id(lesson.id)
             } else {
                 welcome
@@ -253,8 +394,11 @@ private struct HomeView: View {
         .sheet(isPresented: $showingDeal) {
             DealView().tint(scheme == .dark ? Color.mint : felt)
         }
+        .sheet(isPresented: $showingProgress) {
+            ProgressDashboard().tint(scheme == .dark ? Color.mint : felt)
+        }
         .sheet(isPresented: $showingCourse) {
-            CourseView(progress: $course).tint(scheme == .dark ? Color.mint : felt)
+            CourseView(progress: $learning.data.course).tint(scheme == .dark ? Color.mint : felt)
         }
         .sheet(isPresented: $practisingBids) {
             BidPracticeView<OpeningPractice>().tint(scheme == .dark ? Color.mint : felt)
@@ -290,7 +434,7 @@ private struct HomeView: View {
                     }
                     .pickerStyle(.inline)
                     Section("Privacy") {
-                        Text("Deals and practice answers stay in memory during practice. Bridge Coach saves only your appearance preference on this device. Choose System to return to the default.")
+                        Text("Bridge Coach saves your appearance, starter progress, course answers, practice totals and the latest 20 dated results on this device. Deals and individual card plays stay in memory. Clear learning data in My Progress.")
                         Text("The app works offline. It has no accounts, adverts, analytics or tracking and sends no data to us or other companies.")
                     }
                     Section("Practice agreements") {
@@ -304,7 +448,7 @@ private struct HomeView: View {
     }
 
     private func restart() {
-        session = PracticeSession()
+        learning.data.session = PracticeSession()
         selection = nil
     }
 
@@ -735,7 +879,7 @@ private struct EvaluationView: View {
 
 #if DEBUG
 #Preview("Practice") {
-    HomeView()
+    HomeView().environmentObject(LearningStore())
 }
 
 #Preview("Hand evaluation · dark") {
@@ -743,7 +887,7 @@ private struct EvaluationView: View {
 }
 
 #Preview("Practice · large text") {
-    HomeView().dynamicTypeSize(.accessibility3)
+    HomeView().environmentObject(LearningStore()).dynamicTypeSize(.accessibility3)
 }
 #endif
 
@@ -759,6 +903,7 @@ extension TakeoutCall: PracticeCall {}
 
 private protocol BidRound {
     associatedtype Call: PracticeCall
+    static var area: PracticeArea { get }
     static var title: String { get }
     static var question: String { get }
     static var agreements: String { get }
@@ -780,6 +925,7 @@ private extension BidRound {
 }
 
 extension OpeningPractice: BidRound {
+    fileprivate static var area: PracticeArea { .opening }
     fileprivate static var title: String { "Opening bid practice" }
     fileprivate static var question: String { "What do you open?" }
     fileprivate static var agreements: String {
@@ -793,6 +939,7 @@ extension OpeningPractice: BidRound {
 }
 
 extension ResponsePractice: BidRound {
+    fileprivate static var area: PracticeArea { .response }
     fileprivate static var title: String { "Respond to partner" }
     fileprivate static var question: String { "What do you respond?" }
     fileprivate static var agreements: String {
@@ -806,6 +953,7 @@ extension ResponsePractice: BidRound {
 }
 
 extension RebidPractice: BidRound {
+    fileprivate static var area: PracticeArea { .rebid }
     fileprivate static var title: String { "Opener’s rebid" }
     fileprivate static var question: String { "What do you rebid?" }
     fileprivate static var agreements: String {
@@ -819,6 +967,7 @@ extension RebidPractice: BidRound {
 }
 
 extension CompetitivePractice: BidRound {
+    fileprivate static var area: PracticeArea { .competition }
     fileprivate static var title: String { "Competitive bidding" }
     fileprivate static var question: String { "What do you call as South?" }
     fileprivate static var agreements: String {
@@ -833,6 +982,7 @@ extension CompetitivePractice: BidRound {
 }
 
 extension TakeoutPractice: BidRound {
+    fileprivate static var area: PracticeArea { .takeout }
     fileprivate static var title: String { "Takeout doubles" }
     fileprivate static var question: String { "What do you call as South?" }
     fileprivate static var agreements: String {
@@ -924,6 +1074,8 @@ private struct AuctionView: View {
 }
 
 private struct BidPracticeView<Round: BidRound>: View {
+    @EnvironmentObject private var learning: LearningStore
+    @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var size
     @State private var exercise = Round.deal()
@@ -967,6 +1119,7 @@ private struct BidPracticeView<Round: BidRound>: View {
                             .buttonStyle(.bordered)
                         }
                         Button {
+                            tracker = HandAttempt()
                             exercise = Round.deal()
                             number += 1
                             scroll.scrollTo("start", anchor: .top)
@@ -1008,6 +1161,9 @@ private struct BidPracticeView<Round: BidRound>: View {
         let selected = exercise.answer == bid
         return Button {
             exercise.choose(bid)
+            if exercise.answer == bid {
+                learning.add(tracker.finish(Round.area, success: bid == exercise.recommended || bid == exercise.alternative))
+            }
         } label: {
             Text(bid.title)
                 .font(.headline)
@@ -1047,6 +1203,8 @@ private struct BidPracticeView<Round: BidRound>: View {
 }
 
 private struct FullAuctionView: View {
+    @EnvironmentObject private var learning: LearningStore
+    @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var size
     @State private var coach = AuctionPractice.deal()
@@ -1066,7 +1224,7 @@ private struct FullAuctionView: View {
                             get: { table != nil },
                             set: { free in
                                 if free { table = FreeAuction.deal() }
-                                else { table = nil; coach = AuctionPractice.deal() }
+                                else { table = nil; tracker = HandAttempt(); coach = AuctionPractice.deal() }
                             })) {
                             Text("Guided South").tag(false)
                             Text("All four seats").tag(true)
@@ -1162,7 +1320,13 @@ private struct FullAuctionView: View {
                 ForEach(legal, id: \.self) { call in
                     Button {
                         if table != nil { table?.choose(call) }
-                        else { coach.choose(call) }
+                        else {
+                            coach.choose(call)
+                            if let step = coach.feedback, coach.attempt == call {
+                                tracker.noteCall(at: coach.auction.history.count,
+                                                 accepted: call == step.call || call == step.alternative)
+                            }
+                        }
                     } label: {
                         callLabel(call)
                             .frame(maxWidth: .infinity, minHeight: 48)
@@ -1185,7 +1349,10 @@ private struct FullAuctionView: View {
                 Text("Your call earns full credit. Continue with the coach’s bid for this lesson or play your own line below.")
             }
             Text(step.reason)
-            Button("Continue with \(step.call.spoken)") { coach.proceed() }
+            Button("Continue with \(step.call.spoken)") {
+                coach.proceed()
+                if coach.auction.turn == nil { learning.add(tracker.finishAuction()) }
+            }
                 .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
             if attempt != step.call {
                 Button("Try again") { coach.retry() }.buttonStyle(.bordered)
@@ -1233,7 +1400,7 @@ private struct FullAuctionView: View {
             }.buttonStyle(.bordered)
             Button("Next deal") {
                 resetCount += 1
-                if table != nil { table = FreeAuction.deal() } else { coach = AuctionPractice.deal() }
+                if table != nil { table = FreeAuction.deal() } else { tracker = HandAttempt(); coach = AuctionPractice.deal() }
             }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
         }.frame(maxWidth: .infinity)
     }
@@ -1265,7 +1432,7 @@ private struct CourseView: View {
                         }
                     }
                 } footer: {
-                    Text("Progress lasts for this session. You can leave the course and come back while this window stays open.")
+                    Text("Your latest answers are saved on this device. Resetting the course leaves your other practice statistics intact.")
                 }
                 Section("Lessons") {
                     ForEach(CourseUnit.all) { unit in
@@ -1285,7 +1452,7 @@ private struct CourseView: View {
             }
             .navigationTitle("Acol course")
             .toolbar { Button("Done") { dismiss() } }
-            .confirmationDialog("Clear this session’s course answers?", isPresented: $confirmRestart) {
+            .confirmationDialog("Clear all saved course answers?", isPresented: $confirmRestart) {
                 Button("Reset course progress", role: .destructive) { progress = CourseProgress() }
             }
             .navigationDestination(for: Int.self) { id in
@@ -1465,6 +1632,8 @@ private struct CardChoices: View {
 }
 
 private struct LeadTrainer: View {
+    @EnvironmentObject private var learning: LearningStore
+    @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
     @State private var round = LeadPractice.deal()
     @AccessibilityFocusState private var feedback: Bool
@@ -1484,7 +1653,12 @@ private struct LeadTrainer: View {
                             Text("Against no trumps lead the top of a sequence, including a broken sequence like K-Q-10-4. With an interior sequence like K-J-10-4 or A-10-9-8, lead the jack or ten respectively. Otherwise lead fourth highest from length headed by an honour. Against suits use ace from ace–king, king from king–queen and high from two small cards.")
                         }
                         let candidates = round.hand.cards.filter { $0.suit == suit }
-                        CardChoices(cards: candidates, legal: round.answer == nil ? candidates : []) { round.choose($0) }
+                        CardChoices(cards: candidates, legal: round.answer == nil ? candidates : []) { card in
+                            round.choose(card)
+                            if round.answer == card {
+                                learning.add(tracker.finish(.lead, success: card == round.advice.card))
+                            }
+                        }
                         if let answer = round.answer {
                             let best = round.advice.card
                             VStack(alignment: .leading, spacing: 10) {
@@ -1501,7 +1675,7 @@ private struct LeadTrainer: View {
                                 feedback = true
                             }
                         }
-                        Button("Next hand") { round = LeadPractice.deal(); scroll.scrollTo("top", anchor: .top) }
+                        Button("Next hand") { tracker = HandAttempt(); round = LeadPractice.deal(); scroll.scrollTo("top", anchor: .top) }
                             .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
                     }.padding().frame(maxWidth: 620)
                 }.background(Color(uiColor: .systemGroupedBackground))
@@ -1533,6 +1707,8 @@ private struct TrickStrip: View {
 }
 
 private struct DeclarerTrainer: View {
+    @EnvironmentObject private var learning: LearningStore
+    @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
     @State private var table = DeclarerTable.deal(.noTrump)
     @State private var reviewing = false
@@ -1598,7 +1774,10 @@ private struct DeclarerTrainer: View {
     }
 
     private func start() {
-        if let replacement { table = DeclarerTable.deal(replacement) }
+        if let replacement {
+            tracker = HandAttempt()
+            table = DeclarerTable.deal(replacement)
+        }
         else { table.restart() }
     }
 
@@ -1612,7 +1791,12 @@ private struct DeclarerTrainer: View {
     private func hand(_ title: String, cards: [Card], seat: Seat) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
-            CardChoices(cards: cards, legal: table.turn == seat ? table.legal : []) { table.choose($0) }
+            CardChoices(cards: cards, legal: table.turn == seat ? table.legal : []) { card in
+                table.choose(card)
+                if table.score != nil {
+                    learning.add(tracker.finish(.declarer, success: table.taken >= table.target, contract: table.game.rawValue))
+                }
+            }
         }
     }
 

@@ -32,8 +32,8 @@ public struct CourseUnit: Identifiable, Sendable {
     public static let exercisesCount = all.reduce(0) { $0 + $1.exercises.count }
 }
 
-/// Each window keeps one latest result per question. Retrying never adds to the total.
-public struct CourseProgress: Sendable {
+/// Keep one latest result per question. Retrying never adds to the total.
+public struct CourseProgress: Codable, Sendable {
     public private(set) var responses: [String: String] = [:]
 
     public init() {}
