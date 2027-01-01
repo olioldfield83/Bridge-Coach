@@ -259,6 +259,12 @@ West leads before dummy appears. Play North and South through 13 tricks. Cards t
 
 West chooses the opening lead from West’s hand and the contract. Once dummy appears, defenders use their legal cards, dummy and public play. They can cover honours, avoid overtaking a winning partner, return the opening suit at no trumps and look for ruffs when partner has shown a void. These are practice heuristics. Defence can make mistakes and the contract is not guaranteed to make.
 
+### Plan the play
+
+After West leads, expand Plan the play before touching a card. Compare an optional 0–13 count with the four suit rows. In 3NT count consecutive ranks from each ace, capped at the longer holding. This assumes entries and unblocking. In four hearts or four spades use the longer trump hand (South when equal). For a side suit of length N in that hand, count missing ranks among the top N across the two hands. In trumps limit N to the rounds needed for a near-even split. For example, with five out, A K x x x opposite x x x has one potential loser, the missing queen on the third round.
+
+This is an initial risk estimate before allowing for the lead, distribution, promotion, discards, finesses or ruffs. It is not a prediction or a bidding point count. Comparing never plays a card or records a result. The first card from North switches to live hints. New deals and replay clear the estimate.
+
 ## Hand review
 
 After trick 13, open Review all 13 tricks. The score breakdown uses the same duplicate result as the table. Each trick shows the four cards in order and its winner. Highlights cover ruffs and selected fourth-seat decisions. The reviewer reconstructs the acting hand at that point from the completed play record, restricts alternatives to legal cards and checks whether a cheaper card could have won immediately. It does not estimate how an alternative would affect future tricks. A duck or unblock may be intentional. Review stays in memory and resets with the board.

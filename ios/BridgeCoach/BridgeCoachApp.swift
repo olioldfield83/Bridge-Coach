@@ -2027,7 +2027,76 @@ private struct TrickStrip: View {
     }
 }
 
+private struct OpeningPlanView: View {
+    let plan: DeclarerPlan
+    @State private var estimate = 0
+    @State private var revealed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let seat = plan.reference {
+                Text("Count possible losers from \(seat.name), the longer trump hand (South on a tie). You can lose \(13 - plan.target) tricks.")
+                let outside = plan.outsideTrumps
+                Text("For each side suit, check as many top ranks as \(seat.name) has cards. Count one risk for each missing rank across both hands. For trumps, assume a \((outside + 1) / 2)–\(outside / 2) split and check only the rounds needed to draw them.")
+            } else {
+                Text("Count top winners for \(plan.target) tricks. Start at each ace and stop at the first missing rank. Both hands follow together, so A K opposite Q J gives only two rounds.")
+            }
+            ForEach(plan.rows, id: \.suit) { row in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(row.suit.symbol) \(row.suit.name)\(row.suit == plan.trump ? " · Trumps" : "")")
+                        .font(.headline).foregroundStyle(row.suit.ink)
+                    Text("North  \(cards(row.north))")
+                    Text("South  \(cards(row.south))")
+                    if revealed {
+                        if plan.trump == nil {
+                            Text("Top winners · \(row.winners)").bold()
+                        } else {
+                            Text("Possible losers · \(row.gaps.count)").bold()
+                            if row.rounds == 0 { Text("No rounds to cover.") }
+                            else if row.gaps.isEmpty { Text("Top ranks covered · \(row.rounds)") }
+                            else { Text("Missing from the top \(row.rounds) · \(cards(row.gaps))") }
+                        }
+                    }
+                }.accessibilityElement(children: .combine)
+            }
+            if revealed {
+                Text("Your count · \(estimate)   BridgeFluent · \(plan.count)").font(.headline)
+                Text(advice)
+                Button("Try counting again") { revealed = false }
+            } else {
+                Stepper(value: $estimate, in: 0...13) {
+                    Text(plan.trump == nil ? "My winners · \(estimate)" : "My possible losers · \(estimate)")
+                }
+                Button("Compare counts") { revealed = true }.buttonStyle(.bordered)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+    }
+
+    private func cards(_ ranks: [Rank]) -> String {
+        ranks.isEmpty ? "Void" : ranks.map { $0 == .ten ? "10" : $0.symbol }.joined(separator: " ")
+    }
+
+    private var advice: String {
+        let gap = plan.toDevelop
+        if plan.trump == nil {
+            if plan.suitTotal > 13 { return "The suits add up to \(plan.suitTotal), but there are only 13 tricks. Choose which winners to keep when discarding." }
+            if gap == 0 { return "You have enough top tricks on paper. Check for blockages and keep an entry to each hand before cashing them." }
+            let candidates = plan.rows.filter { $0.winners < max($0.north.count, $0.south.count) }
+            let longest = candidates.max { max($0.north.count, $0.south.count) < max($1.north.count, $1.south.count) }
+            let suit = longest?.suit.name.lowercased() ?? "your long suit"
+            return "Extra tricks needed · \(gap). Could you establish \(suit) before the defenders run their suit? Keep an entry to reach any new winners."
+        }
+        let goal = gap == 0 ? "Within your allowance on paper." : "Losers to eliminate · \(gap)."
+        let warning = "This is an estimate. A bad break, a finesse or the opening lead can change it."
+        if let row = plan.rows.first(where: { $0.ruffCandidate }) {
+            return "\(goal) Could you ruff \(row.suit.name.lowercased()) in the other hand? Check entries and save enough trumps before drawing the rest. \(warning)"
+        }
+        return "\(goal) Look for a discard on a side-suit winner and check whether it is safe to draw trumps first. \(warning)"
+    }
+}
+
 private struct DeclarerTrainer: View {
+    @State private var planID = UUID()
     @EnvironmentObject private var learning: LearningStore
     @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
@@ -2051,7 +2120,11 @@ private struct DeclarerTrainer: View {
                             summary(score)
                         } else {
                             DisclosureGroup("Plan the play") {
-                                Text(table.planningHint).frame(maxWidth: .infinity, alignment: .leading)
+                                if let plan = table.openingPlan {
+                                    OpeningPlanView(plan: plan).id(planID)
+                                } else {
+                                    Text(table.planningHint).frame(maxWidth: .infinity, alignment: .leading)
+                                }
                             }
                             if table.paused {
                                 Button("Next trick") { table.nextTrick() }
@@ -2095,6 +2168,7 @@ private struct DeclarerTrainer: View {
     }
 
     private func start() {
+        planID = UUID()
         if let replacement {
             tracker = HandAttempt()
             table = DeclarerTable.deal(replacement)
