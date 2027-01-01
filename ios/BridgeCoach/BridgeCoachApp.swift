@@ -2056,7 +2056,7 @@ private struct DeclarerTrainer: View {
                             hand("South · Your hand", cards: table.south, seat: .south)
                         }
                         DisclosureGroup("How to play") {
-                            Text("West leads. Play both North and South, following suit when possible. Only playable cards are active. The defenders use simple rules. The deal has game values but the contract can fail. Choosing a new game deals a fresh board.")
+                            Text("West leads. Play both North and South, following suit when possible. Only playable cards are active. After the lead, defenders can see dummy and the cards played. Your South hand stays hidden from them. The deal has game values but the contract can fail. Choosing a new game deals a fresh board.")
                         }
                         Button("Replay this deal") { replace(with: nil) }.buttonStyle(.bordered)
                         Menu("New deal") {

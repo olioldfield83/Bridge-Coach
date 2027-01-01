@@ -34,10 +34,21 @@ import Testing
             let expected = try replay.score(level: game.level, vulnerability: risk, doubling: .undoubled)
             #expect(score == expected)
             #expect(replay.isComplete)
+            let original = table.history
             table.restart()
             #expect(table.current == lead)
             #expect(table.history.isEmpty)
             #expect(table.score == nil)
+            for trick in original {
+                for action in trick.plays where action.seat == .north || action.seat == .south {
+                    try #require(table.legal.contains(action.card))
+                    table.choose(action.card)
+                }
+                #expect(table.history.last == trick)
+                table.nextTrick()
+            }
+            #expect(table.history == original)
+            #expect(table.score == score)
         }
     }
 }

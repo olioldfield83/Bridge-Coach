@@ -255,7 +255,7 @@ Open Card play → Declarer play. Choose New deal for a fresh 3NT, four hearts o
 
 West leads before dummy appears. Play North and South through 13 tricks. Cards that cannot be played are disabled. Each completed trick stays visible until Next trick. Replay preserves the deal, vulnerability and opening lead. North–South receives the raw duplicate score.
 
-The defenders lead using the opening-lead agreements where available, otherwise from length, then try to win cheaply unless partner is winning. They only use their own cards and public play. These are simple practice opponents. There is no claim of optimal defence or guaranteed makeability.
+West chooses the opening lead from West’s hand and the contract. Once dummy appears, defenders use their legal cards, dummy and public play. They can cover honours, avoid overtaking a winning partner, return the opening suit at no trumps and look for ruffs when partner has shown a void. These are practice heuristics. Defence can make mistakes and the contract is not guaranteed to make.
 
 ## Hand review
 

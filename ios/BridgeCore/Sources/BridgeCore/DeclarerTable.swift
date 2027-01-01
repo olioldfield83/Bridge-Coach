@@ -1,5 +1,5 @@
 /// South declares. North is exposed after West leads. Defenders consult only
-/// their own legal cards and public play, never another player's hidden cards.
+/// their own cards, exposed dummy and public play, never another player's hidden cards.
 public struct DeclarerTable: Sendable {
     private let board: Deal
     private var play: BoardPlay
@@ -115,33 +115,10 @@ public struct DeclarerTable: Sendable {
     }
 
     private func defenceCard(for seat: Seat) -> Card? {
-        let cards = play.legalCards
-        let trump = game.trump
-        if let lead = play.currentTrick.first {
-            let best = play.currentTrick.dropFirst().reduce(lead) { $0.winning(against: $1, trump: trump) }
-            if best.seat != seat.next.next {
-                let winners = cards.filter { best.winning(against: Play(seat: seat, card: $0), trump: trump).seat == seat }
-                if let cheapest = winners.min(by: { $0.rank.rawValue < $1.rank.rawValue }) { return cheapest }
-            }
-            let plain = cards.filter { $0.suit != trump }
-            return (plain.isEmpty ? cards : plain).min { $0.rank.rawValue < $1.rank.rawValue }
+        if history.isEmpty && play.currentTrick.isEmpty {
+            return Defence.opening(hand: board[seat], game: game)
         }
-        let suits = Suit.allCases.filter { $0 != trump }.sorted { a, b in
-            let left = cards.filter { $0.suit == a }.count
-            let right = cards.filter { $0.suit == b }.count
-            return left == right ? a.rawValue < b.rawValue : left > right
-        }
-        if history.isEmpty {
-            for suit in suits {
-                if let advice = LeadAdvice(hand: board[seat], suit: suit, game: game) { return advice.card }
-            }
-        }
-        for suit in suits {
-            let holding = cards.filter { $0.suit == suit }
-            if let first = holding.first {
-                return first.rank == .ace ? first : holding.last
-            }
-        }
-        return cards.last
+        return Defence(seat: seat, legal: play.legalCards, dummy: dummy, trump: game.trump,
+                       trick: play.currentTrick, past: history.map(\.plays)).choose()
     }
 }
