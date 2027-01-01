@@ -90,6 +90,132 @@ private final class LearningStore: ObservableObject {
     }
 }
 
+private struct PersonalisedPracticeButton: View {
+    @State private var presented = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Button { presented = true } label: {
+            Label("Personalised practice", systemImage: "target")
+                .font(.headline).frame(minHeight: 44)
+        }
+        .sheet(isPresented: $presented) {
+            PersonalisedPracticeView().tint(scheme == .dark ? Color.mint : felt)
+        }
+    }
+}
+
+private struct FocusHand {
+    let number: Int
+    let total: Int
+    let record: (PracticeResult) -> Void
+    let advance: () -> Void
+
+    var label: String { "Hand \(number) of \(total)" }
+    var next: String { number == total ? "See results" : "Next hand" }
+}
+
+private struct PersonalisedPracticeView: View {
+    @EnvironmentObject private var learning: LearningStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var session: PersonalisedSession?
+
+    var body: some View {
+        if let active = session, let area = active.current {
+            trainer(area, controls: controls(for: active))
+                .id(active.index)
+        } else {
+            NavigationStack {
+                List {
+                    if let finished = session {
+                        summary(finished)
+                    } else {
+                        preview(PracticePlan(progress: learning.data))
+                    }
+                }
+                .navigationTitle("Personalised practice")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { dismiss() } }
+            }
+        }
+    }
+
+    @ViewBuilder private func preview(_ plan: PracticePlan) -> some View {
+        Section("Your next six hands") {
+            switch plan.basis {
+            case .accuracy:
+                Text("These topics have your lowest first-choice accuracy among bidding and lead trainers with at least five hands each.")
+            case .missedLessons:
+                Text("We’re using the topics of your missed course questions until practice scores show a clear difference.")
+            case .mixed:
+                Text("Try one hand in each bidding and lead trainer. Once two topics have five hands each and different scores, we’ll focus on the lower scores.")
+            }
+            ForEach(plan.focus, id: \.self) { area in
+                let stats = learning.data.stats(area)
+                VStack(alignment: .leading) {
+                    Text(area.title).font(.headline)
+                    if plan.basis == .accuracy {
+                        Text("\(stats.successes) of \(stats.hands) correct").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        Section("Practice mix") {
+            ForEach(PracticePlan.topics, id: \.self) { area in
+                let count = plan.hands.filter { $0 == area }.count
+                if count > 0 {
+                    LabeledContent(area.title, value: count == 1 ? "1 hand" : "\(count) hands")
+                }
+            }
+        }
+        Section {
+            Button("Start practice") { session = PersonalisedSession(plan: plan) }
+                .font(.headline).frame(minHeight: 44)
+        } footer: {
+            Text("Your first answer on each hand is saved in My Progress, even if you leave early. Good alternatives count. Retry any hand without changing its score.")
+        }
+    }
+
+    @ViewBuilder private func summary(_ finished: PersonalisedSession) -> some View {
+        Section("Session complete") {
+            Text("\(finished.correct) of \(finished.results.count) correct")
+                .font(.title2.bold())
+            Text("Based on your first answers. Your next session will use your updated results.")
+        }
+        Section("By topic") {
+            ForEach(PracticePlan.topics, id: \.self) { area in
+                let results = finished.results.filter { $0.area == area }
+                if !results.isEmpty {
+                    let correct = results.filter { $0.success }.count
+                    LabeledContent(area.title, value: "\(correct) of \(results.count)")
+                }
+            }
+        }
+        Button("Plan another session") { session = nil }
+    }
+
+    private func controls(for active: PersonalisedSession) -> FocusHand {
+        let position = active.index
+        return FocusHand(number: position + 1, total: active.plan.hands.count, record: { result in
+            if session?.record(result, at: position) == true { learning.add(result) }
+        }, advance: {
+            session?.advance(from: position)
+        })
+    }
+
+    @ViewBuilder private func trainer(_ area: PracticeArea, controls: FocusHand) -> some View {
+        switch area {
+        case .opening: BidPracticeView<OpeningPractice>(focusHand: controls)
+        case .response: BidPracticeView<ResponsePractice>(focusHand: controls)
+        case .rebid: BidPracticeView<RebidPractice>(focusHand: controls)
+        case .competition: BidPracticeView<CompetitivePractice>(focusHand: controls)
+        case .takeout: BidPracticeView<TakeoutPractice>(focusHand: controls)
+        case .lead: LeadTrainer(focusHand: controls)
+        case .auction, .declarer: EmptyView()
+        }
+    }
+}
+
 private struct ProgressDashboard: View {
     @EnvironmentObject private var learning: LearningStore
     @Environment(\.dismiss) private var dismiss
@@ -143,6 +269,7 @@ private struct ProgressDashboard: View {
                     }
                 }
                 Section("Where to focus") {
+                    PersonalisedPracticeButton()
                     if let comparison = data.comparison {
                         Text("Strongest · " + comparison.strongest.map(\.title).joined(separator: ", "))
                         Text("Practise next · " + comparison.practise.map(\.title).joined(separator: ", "))
@@ -252,6 +379,7 @@ private struct HomeView: View {
                         Label("My Progress", systemImage: "chart.bar.fill")
                             .font(.headline).frame(minHeight: 44)
                     }
+                    PersonalisedPracticeButton()
                     Button { showingCourse = true } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "book.fill").font(.title3).frame(width: 32)
@@ -1074,6 +1202,12 @@ private struct AuctionView: View {
 }
 
 private struct BidPracticeView<Round: BidRound>: View {
+    private let focusHand: FocusHand?
+
+    init(focusHand: FocusHand? = nil) {
+        self.focusHand = focusHand
+    }
+
     @EnvironmentObject private var learning: LearningStore
     @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
@@ -1089,7 +1223,7 @@ private struct BidPracticeView<Round: BidRound>: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Hand \(number) · You’re South")
+                        Text((focusHand?.label ?? "Hand \(number)") + " · You’re South")
                             .font(.system(.title2, design: .serif, weight: .bold))
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityFocused($focus, equals: .hand)
@@ -1118,17 +1252,24 @@ private struct BidPracticeView<Round: BidRound>: View {
                             }
                             .buttonStyle(.bordered)
                         }
-                        Button {
-                            tracker = HandAttempt()
-                            exercise = Round.deal()
-                            number += 1
-                            scroll.scrollTo("start", anchor: .top)
-                            focus = .hand
-                        } label: {
-                            Label("Next hand", systemImage: "shuffle")
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                        if let focusHand {
+                            if exercise.answer != nil {
+                                Button(focusHand.next, action: focusHand.advance)
+                                    .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                            }
+                        } else {
+                            Button {
+                                tracker = HandAttempt()
+                                exercise = Round.deal()
+                                number += 1
+                                scroll.scrollTo("start", anchor: .top)
+                                focus = .hand
+                            } label: {
+                                Label("Next hand", systemImage: "shuffle")
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
                         }
-                        .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
                         DisclosureGroup("Our Acol agreements") {
                             Text(Round.agreements)
                                 .font(.subheadline).padding(.vertical, 8)
@@ -1161,8 +1302,9 @@ private struct BidPracticeView<Round: BidRound>: View {
         let selected = exercise.answer == bid
         return Button {
             exercise.choose(bid)
-            if exercise.answer == bid {
-                learning.add(tracker.finish(Round.area, success: bid == exercise.recommended || bid == exercise.alternative))
+            let accepted = bid == exercise.recommended || bid == exercise.alternative
+            if exercise.answer == bid, let result = tracker.finish(Round.area, success: accepted) {
+                if let focusHand { focusHand.record(result) } else { learning.add(result) }
             }
         } label: {
             Text(bid.title)
@@ -1632,6 +1774,12 @@ private struct CardChoices: View {
 }
 
 private struct LeadTrainer: View {
+    private let focusHand: FocusHand?
+
+    init(focusHand: FocusHand? = nil) {
+        self.focusHand = focusHand
+    }
+
     @EnvironmentObject private var learning: LearningStore
     @State private var tracker = HandAttempt()
     @Environment(\.dismiss) private var dismiss
@@ -1643,6 +1791,7 @@ private struct LeadTrainer: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        if let focusHand { Text(focusHand.label).font(.headline) }
                         Text("South plays \(round.game.spoken)").font(.title.bold()).id("top")
                         HoldingView(title: "West · Your hand", holding: Suit.allCases.map {
                             round.hand.ranks(in: $0).map(\.symbol).joined()
@@ -1655,8 +1804,8 @@ private struct LeadTrainer: View {
                         let candidates = round.hand.cards.filter { $0.suit == suit }
                         CardChoices(cards: candidates, legal: round.answer == nil ? candidates : []) { card in
                             round.choose(card)
-                            if round.answer == card {
-                                learning.add(tracker.finish(.lead, success: card == round.advice.card))
+                            if round.answer == card, let result = tracker.finish(.lead, success: card == round.advice.card) {
+                                if let focusHand { focusHand.record(result) } else { learning.add(result) }
                             }
                         }
                         if let answer = round.answer {
@@ -1675,8 +1824,15 @@ private struct LeadTrainer: View {
                                 feedback = true
                             }
                         }
-                        Button("Next hand") { tracker = HandAttempt(); round = LeadPractice.deal(); scroll.scrollTo("top", anchor: .top) }
-                            .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                        if let focusHand {
+                            if round.answer != nil {
+                                Button(focusHand.next, action: focusHand.advance)
+                                    .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                            }
+                        } else {
+                            Button("Next hand") { tracker = HandAttempt(); round = LeadPractice.deal(); scroll.scrollTo("top", anchor: .top) }
+                                .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                        }
                     }.padding().frame(maxWidth: 620)
                 }.background(Color(uiColor: .systemGroupedBackground))
             }

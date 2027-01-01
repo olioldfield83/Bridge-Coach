@@ -84,8 +84,8 @@ public struct LearningProgress: Codable, Sendable {
     // Compare like-for-like decisions only. Contract outcomes and entire
     // auctions have different denominators and are shown separately.
     public var comparison: (strongest: [PracticeArea], practise: [PracticeArea])? {
-        let eligible = PracticeArea.allCases.filter {
-            $0 != .declarer && $0 != .auction && stats($0).hands >= 5
+        let eligible = PracticePlan.topics.filter {
+            stats($0).hands >= 5
         }
         let rates = eligible.compactMap { stats($0).rate }
         guard let high = rates.max(), let low = rates.min(), high > low else { return nil }
