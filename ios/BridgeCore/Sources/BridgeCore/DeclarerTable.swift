@@ -45,6 +45,11 @@ public struct DeclarerTable: Sendable {
         return 13 - visible - played
     }
 
+    public var openingPlan: DeclarerPlan? {
+        guard history.isEmpty, play.currentTrick.count == 1 else { return nil }
+        return DeclarerPlan(dummy: dummy, south: south, game: game)
+    }
+
     public var planningHint: String {
         let needed = max(0, target - taken)
         if needed == 0 { return "Contract made. Count safe overtricks before taking another risk." }
@@ -64,15 +69,7 @@ public struct DeclarerTable: Sendable {
     /// The two hands must follow together. A-K opposite Q-J gives two
     /// immediate rounds, even though the partnership holds four honours.
     static func topTricks(dummy: [Card], south: [Card]) -> Int {
-        var total = 0
-        for suit in Suit.allCases {
-            let northRanks = dummy.filter { $0.suit == suit }.map(\.rank)
-            let southRanks = south.filter { $0.suit == suit }.map(\.rank)
-            let ranks = Set(northRanks + southRanks)
-            let run = Rank.allCases.reversed().prefix { ranks.contains($0) }
-            total += min(run.count, max(northRanks.count, southRanks.count))
-        }
-        return total
+        DeclarerPlan(dummy: dummy, south: south, game: .noTrump).count
     }
 
     public var score: DuplicateScore? {

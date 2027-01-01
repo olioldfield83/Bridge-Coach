@@ -12,3 +12,10 @@ Use the current milestone branch. It includes the course, bidding trainers and a
 8. Include the [bidding and course walkthrough](BIDDING-MILESTONE.md) in this same testing session. There is no need to repeat it for each branch.
 
 For problems, capture a screenshot with the game, hand, trick number and cards visible before changing deals. Practice results persist. The full deal and trick review are in memory only.
+
+## Opening plan checks for the next card-play milestone
+
+- Before playing from dummy in 3NT, expand Plan the play. Check both hands match the table. Try a count, compare it and add up the four rows. The shortfall should be nine minus the winners, floored at zero.
+- Change the count and compare again. The opening lead, score and turn should stay unchanged. Replay before playing and check that the answer is hidden and the count reset.
+- In four hearts and four spades check the longer trump hand is used (South on ties). Verify the assumed split, the missing ranks in each suit and how many potential losers exceed three.
+- Play directly without comparing. Check live hints replace the opening exercise, then replay and try a new deal. Check larger text and VoiceOver. Only finishing the hand should record a practice result.
