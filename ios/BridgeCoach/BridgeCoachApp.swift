@@ -1480,6 +1480,9 @@ private struct LeadTrainer: View {
                         })
                         let suit = round.advice.card.suit
                         Text("You’ve chosen to lead \(suit.name.lowercased()). Which card?").font(.headline)
+                        DisclosureGroup("Our lead agreements") {
+                            Text("Against no trumps lead the top of a sequence, including a broken sequence like K-Q-10-4. With an interior sequence like K-J-10-4 or A-10-9-8, lead the jack or ten respectively. Otherwise lead fourth highest from length headed by an honour. Against suits use ace from ace–king, king from king–queen and high from two small cards.")
+                        }
                         let candidates = round.hand.cards.filter { $0.suit == suit }
                         CardChoices(cards: candidates, legal: round.answer == nil ? candidates : []) { round.choose($0) }
                         if let answer = round.answer {
@@ -1500,9 +1503,6 @@ private struct LeadTrainer: View {
                         }
                         Button("Next hand") { round = LeadPractice.deal(); scroll.scrollTo("top", anchor: .top) }
                             .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
-                        DisclosureGroup("Our lead agreements") {
-                            Text("Lead the top of a sequence. Against no trumps use fourth highest from length headed by an honour without a sequence. Against suits use ace from ace–king, king from king–queen and high from two small cards.")
-                        }
                     }.padding().frame(maxWidth: 620)
                 }.background(Color(uiColor: .systemGroupedBackground))
             }
@@ -1553,6 +1553,9 @@ private struct DeclarerTrainer: View {
                         if let score = table.score {
                             summary(score)
                         } else {
+                            DisclosureGroup("Plan the play") {
+                                Text(table.planningHint).frame(maxWidth: .infinity, alignment: .leading)
+                            }
                             if table.paused {
                                 Button("Next trick") { table.nextTrick() }
                                     .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
@@ -1651,7 +1654,7 @@ private struct HandReview: View {
                             }
                         }
                     }
-                    Text("Look for ruffs and choices when playing last. Winning a trick now may change what happens later. These notes do not predict the best result for the whole board.")
+                    Text("Look for ruffs, overruffs and chances to change hands when playing last. Winning a trick now may change what happens later. These notes do not predict the best result for the whole board.")
                         .font(.subheadline)
                     if !highlights.isEmpty {
                         Toggle("Highlights only (\(highlights.count))", isOn: $highlightsOnly)

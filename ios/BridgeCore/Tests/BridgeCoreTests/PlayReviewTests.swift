@@ -48,3 +48,66 @@ private func fourthSeat(_ ranks: [Rank], remaining: [Card]) throws -> TrickRevie
         #expect(table.review.isEmpty)
     }
 }
+
+@Test func reviewDistinguishesVoluntaryAndForcedOvertakes() throws {
+    let ranks: [Rank] = [.six, .jack, .four, .king]
+    let king = Card(.spades, .king)
+    let choice = try fourthSeat(ranks, remaining: [king, Card(.spades, .five)])
+    #expect(choice.finding == .overtake)
+    let forced = try fourthSeat(ranks, remaining: [king, Card(.clubs, .two)])
+    #expect(forced.finding == .won)
+}
+
+@Test func lastHandOverruffIsRecognised() throws {
+    var board = BoardPlay(deal: Deck().deal(dealer: .south), declarer: .south, trump: .diamonds)
+    let rounds: [(Suit, [Rank])] = [
+        (.spades, [.ace, .three, .four, .five]),
+        (.spades, [.ten, .seven, .eight, .nine]),
+        (.spades, [.six, .jack, .queen, .king]),
+        (.hearts, [.four, .king, .two, .three])
+    ]
+    for (suit, ranks) in rounds {
+        for rank in ranks {
+            let seat = try #require(board.turn)
+            try board.play(Card(suit, rank), from: seat)
+        }
+    }
+    try board.play(Card(.spades, .two), from: .west)
+    try board.play(Card(.diamonds, .five), from: .north)
+    try board.play(Card(.diamonds, .six), from: .east)
+    let remaining = board.remaining(for: .south)
+    try board.play(Card(.diamonds, .seven), from: .south)
+    let trick = try #require(board.history.last)
+    let review = TrickReview(number: 5, trick: trick, trump: .diamonds, remaining: remaining)
+    #expect(review.finding == .overruff)
+    #expect(trick.winner == .south)
+}
+
+@Test func noTrumpTopTricksCountRoundsAndStopAtMissingHonours() {
+    let north = [Card(.hearts, .ace), Card(.hearts, .king), Card(.clubs, .ace)]
+    let south = [Card(.hearts, .queen), Card(.hearts, .jack), Card(.clubs, .queen)]
+    #expect(DeclarerTable.topTricks(dummy: north, south: south) == 3)
+}
+
+@Test func publicTrumpCountSurvivesPausesAndReplay() throws {
+    let deal = Deck().deal(dealer: .south)
+    var table = DeclarerTable(deal: deal, game: .hearts, vulnerability: .neither)
+    let initial = table.outstandingTrumps
+    for _ in 0..<13 {
+        for _ in 0..<2 {
+            let card = try #require(table.legal.first)
+            table.choose(card)
+        }
+        let played = table.history.flatMap(\.plays).filter {
+            ($0.seat == .east || $0.seat == .west) && $0.card.suit == .hearts
+        }
+        // In the ordered pack West and East each start with three hearts.
+        #expect(table.outstandingTrumps == 6 - played.count)
+        table.nextTrick()
+    }
+    #expect(table.outstandingTrumps == 0)
+    table.restart()
+    #expect(table.outstandingTrumps == initial)
+    let nt = DeclarerTable(deal: deal, game: .noTrump, vulnerability: .neither)
+    #expect(nt.outstandingTrumps == nil)
+}

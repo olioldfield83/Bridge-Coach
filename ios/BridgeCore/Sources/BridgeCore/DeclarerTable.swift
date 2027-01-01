@@ -36,6 +36,45 @@ public struct DeclarerTable: Sendable {
     public var taken: Int { play.declarerTricks }
     public var lost: Int { play.defenderTricks }
     public var target: Int { game.level + 6 }
+    /// Count public plays once, including an unfinished trick. The paused
+    /// display repeats the last completed trick, so don't use current here.
+    public var outstandingTrumps: Int? {
+        guard let trump = game.trump else { return nil }
+        let visible = (dummy + south).filter { $0.suit == trump }.count
+        let played = (history.flatMap(\.plays) + play.currentTrick).filter { $0.card.suit == trump }.count
+        return 13 - visible - played
+    }
+
+    public var planningHint: String {
+        let needed = max(0, target - taken)
+        if needed == 0 { return "Contract made. Count safe overtricks before taking another risk." }
+        if lost > 13 - target { return "The contract is down. Try to limit the penalty by taking the remaining winners." }
+        let goal = "Tricks still needed: \(needed). "
+        if let count = outstandingTrumps {
+            if count == 0 { return goal + "The defenders have no trumps left. Check entries to your long suits." }
+            return goal + "Defenders’ trumps still out: \(count). Before drawing them, check whether you need a ruff in the shorter trump hand."
+        }
+        if history.isEmpty && play.currentTrick.count == 1 {
+            let count = Self.topTricks(dummy: dummy, south: south)
+            return goal + "Top tricks on paper: \(count). Count consecutive honours from each ace, then check for blocked suits and entries. Which suit could you establish?"
+        }
+        return goal + "Count your immediate winners. Which suit can supply the missing tricks, and how will you reach it once it is established?"
+    }
+
+    /// The two hands must follow together. A-K opposite Q-J gives two
+    /// immediate rounds, even though the partnership holds four honours.
+    static func topTricks(dummy: [Card], south: [Card]) -> Int {
+        var total = 0
+        for suit in Suit.allCases {
+            let northRanks = dummy.filter { $0.suit == suit }.map(\.rank)
+            let southRanks = south.filter { $0.suit == suit }.map(\.rank)
+            let ranks = Set(northRanks + southRanks)
+            let run = Rank.allCases.reversed().prefix { ranks.contains($0) }
+            total += min(run.count, max(northRanks.count, southRanks.count))
+        }
+        return total
+    }
+
     public var score: DuplicateScore? {
         guard play.isComplete else { return nil }
         return try? DuplicateScore.calculate(level: game.level, trump: game.trump, declarer: .south,

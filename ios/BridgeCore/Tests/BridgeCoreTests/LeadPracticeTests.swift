@@ -28,3 +28,18 @@ import Testing
         #expect(round.advice.card == expected)
     }
 }
+
+@Test func noTrumpSequencePrecedenceAndBoundaries() throws {
+    let examples: [(String, Rank)] = [
+        ("AT98", .ten), ("KJT6", .jack), ("QT95", .ten), ("AQJ5", .queen),
+        ("KQT5", .king), ("QJ94", .queen), ("T983", .ten), ("AJ75", .five),
+        ("KJ84", .four), ("A984", .four)
+    ]
+    for (spades, expected) in examples {
+        let hand = try holding(spades + " 542 863 972")
+        let result = try #require(LeadAdvice(hand: hand, suit: .spades, game: .noTrump))
+        #expect(result.card == Card(.spades, expected))
+    }
+    let interior = try holding("AT98 542 863 972")
+    #expect(LeadAdvice(hand: interior, suit: .spades, game: .hearts) == nil)
+}
