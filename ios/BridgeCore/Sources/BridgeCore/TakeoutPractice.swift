@@ -69,18 +69,26 @@ public struct TakeoutAdvice: Sendable {
         if value.isBalanced && stopped && (19...21).contains(points) {
             return Plan(call: .double, reason: "With \(points) points you are too strong for a 16–18 overcall. Double first, then plan to show your balanced hand and guard by bidding no trumps.")
         }
-        guard points <= 18 else { return nil }
-        if points >= 17, let long = others.first(where: { $0.length >= 6 }),
-           hand.ranks(in: long.suit).filter({ $0.rawValue >= Rank.queen.rawValue }).count >= 2 {
+        // A strong one-suiter can double without normal support. Keep a
+        // balanced, stopped 16–18 in the natural no-trump branch.
+        if (17...21).contains(points), !(value.isBalanced && stopped),
+           value.shape[1] < 5, let long = others.first(where: { $0.length >= 5 }),
+           hand.ranks(in: long.suit).filter({ $0.rawValue >= Rank.queen.rawValue }).count >= (long.length == 5 ? 3 : 2) {
             return Plan(call: .double, reason: "With \(points) points and a strong \(long.suit.singular) suit, double first and plan to bid your suit next. This strong sequence can override the usual shape requirement.")
         }
+        guard points <= 18 else { return nil }
         let natural = CompetitiveAdvice(hand: hand, auction: .direct(suit), vulnerability: risk)
         if let natural, natural.recommended != .pass {
             return Plan(call: .bid(natural.recommended), reason: natural.explanation,
-                        alternative: fit && points >= 12 ? .double : nil)
+                        alternative: fit && points >= 12 ? .double : natural.alternative.map(TakeoutCall.bid))
         }
         if fit && points >= 12 && value.shape[0] <= 5 {
-            return Plan(call: .double, reason: "You have \(points) points, only \(length) in \(suit.singular)s and at least three cards in each unbid suit. Double asks partner to choose a suit. You can support any reply.")
+            let marginal = points <= 13 && hand.ranks(in: suit).contains(.queen)
+                && hand.ranks(in: suit).contains(.jack)
+                && others.contains { $0.suit.major && $0.length == 3 }
+            let caution = marginal ? " Pass is also reasonable. The doubleton queen and jack may be wasted and an unbid major has only three cards." : ""
+            return Plan(call: .double, reason: "You have \(points) points, only \(length) in \(suit.singular)s and at least three cards in each unbid suit. Double asks partner to choose a suit. You can support any unbid suit." + caution,
+                        alternative: marginal ? .pass : nil)
         }
         if (12...14).contains(points), length >= 4, value.shape[0] == 4 {
             return Plan(call: .pass, reason: "Your \(points) points are opening strength, but you have four \(suit.singular)s. Partner expects shortage there. You have no five-card overcall and need 16–18 for 1NT.")
@@ -98,10 +106,22 @@ public struct TakeoutAdvice: Sendable {
         guard points <= 15, length <= 4, value.shape[0] <= 6 else { return nil }
         let options = value.suits.filter { $0.suit != suit && $0.length >= 4 }
         let majors = options.filter { $0.suit.major }
-        if majors.isEmpty && value.isBalanced && length >= 3 && points >= 6 &&
-            CompetitiveAdvice.hasStop(hand, in: suit) && value.shape[0] <= 4 {
-            let level = points <= 9 ? 1 : (points <= 12 ? 2 : 3)
-            return Plan(call: .bid(.noTrump(level)), reason: "Partner is usually short in \(suit.singular)s. You have a guard there, balanced shape and no unbid four-card major. Your \(points) points put you in the \(["6–9", "10–12", "13–15"][level - 1]) range.")
+        func response(_ holding: SuitEvaluation) -> TakeoutCall {
+            let cheapest = holding.suit.rawValue < suit.rawValue ? 1 : 2
+            return .bid(.suit(cheapest + (points >= 9 ? 1 : 0), holding.suit))
+        }
+        let guards = hand.ranks(in: suit)
+        let balanced = value.isBalanced && length >= 3 && value.shape[0] <= 4
+        let level = points <= 9 ? 1 : (points <= 12 ? 2 : 3)
+        let noTrump = TakeoutCall.bid(.noTrump(level))
+        if majors.isEmpty && balanced && points >= 6 && CompetitiveAdvice.hasStop(hand, in: suit) {
+            // Leave fragile jack-only guards out of single-answer practice.
+            guard guards.contains(where: { $0.rawValue >= Rank.queen.rawValue })
+                || guards.contains(.ten) else { return nil }
+            let minor = options.first { $0.highCardPoints >= 3 }
+            let other = points <= 12 ? minor.map { response($0) } : nil
+            let choice = other == nil ? "" : " Showing your four-card minor at the appropriate level also works."
+            return Plan(call: noTrump, reason: "Partner is usually short in \(suit.singular)s. You have a guard there, balanced shape and no unbid four-card major. Your \(points) points put you in the \(["6–9", "10–12", "13–15"][level - 1]) range." + choice, alternative: other)
         }
         if points >= 11 && (options.isEmpty || (majors.count == 2 && majors.allSatisfy { $0.length == 4 })) {
             return Plan(call: .bid(.suit(2, suit)), reason: "With \(points) points and no clear suit to choose, bid opener’s suit. This cue bid asks partner to help find a fit and keeps the auction open until you agree a suit.")
@@ -110,21 +130,47 @@ public struct TakeoutAdvice: Sendable {
         let tied = options.filter { $0.length == longest }
         let preferred = tied.contains(where: { $0.suit.major }) ? tied.filter { $0.suit.major } : tied
         guard let best = preferred.first else { return nil }
-        let jump = points >= 9
-        func response(_ holding: SuitEvaluation) -> TakeoutCall {
-            let cheapest = holding.suit.rawValue < suit.rawValue ? 1 : 2
-            return .bid(.suit(cheapest + (jump ? 1 : 0), holding.suit))
+        let why = points >= 9 ? "Jump one level above the cheapest bid to show 9–12 points."
+                              : "Bid at the cheapest level with 0–8 points, even with no honours."
+        let detail = "You have \(points) points. " + why
+        if longest == 5, !best.suit.major, let major = majors.first, major.length == 4 {
+            // Avoid grading a three-way decision between both majors and a minor.
+            guard majors.count == 1 else { return nil }
+            let cheaper = major.suit.rawValue < suit.rawValue && best.suit.rawValue > suit.rawValue
+            let preferMajor = major.highCardPoints > best.highCardPoints ||
+                (cheaper && major.highCardPoints == best.highCardPoints)
+            let reason = preferMajor
+                ? "Your four \(major.suit.singular)s offer a major fit and are at least as strong in honours as your five \(best.suit.singular)s. Showing the longer suit is also sound."
+                : "Your five \(best.suit.singular)s give you extra length. Showing four \(major.suit.singular)s is also reasonable because partner usually supports an unbid major."
+            return Plan(call: response(preferMajor ? major : best), reason: reason + " " + detail,
+                        alternative: response(preferMajor ? best : major))
         }
-        let why = jump ? "Jump one level above the cheapest bid to show 9–12 points."
-                       : "Bid at the cheapest level with 0–8 points, even with no honours."
-        let tie = tied.count > 1 ? " With equal lengths, prefer a major if available." : ""
-        return Plan(call: response(best), reason: "Partner asks you to choose an unbid suit. You have \(longest) \(best.suit.singular)s and \(points) points.\(tie) " + why,
-                    alternative: preferred.dropFirst().first.map(response))
+        var other = preferred.dropFirst().first.map(response)
+        var note = tied.count > 1 ? " With equal lengths, prefer a major if available." : ""
+        if other != nil {
+            note += " Either of your equally long preferred suits earns credit."
+        } else if best.suit.major && balanced && points >= 6 && best.highCardPoints <= 1 &&
+                    guards.contains(.ace) && guards.contains(.king) {
+            other = noTrump
+            note = " Your major is weak and the ace and king in their suit give two stops. \(noTrump.spoken) is also sound."
+        } else if best.suit.major && longest == 6 && points >= 10 && (value.losingTrickCount <= 6 ||
+                    (value.shape.last == 1 && hand.cards.filter({ $0.suit != best.suit && $0.rank == .ace }).count >= 2)) &&
+                    hand.ranks(in: best.suit).contains(where: { $0.highCardPoints >= 3 }) {
+            other = .bid(.suit(4, best.suit))
+            note = " Six trumps with a top honour and extra playing strength make a direct game bid reasonable too."
+        }
+        return Plan(call: response(best), reason: "Partner asks you to choose an unbid suit. You have \(longest) \(best.suit.singular)s. " + detail + note,
+                    alternative: other)
     }
 
     public func feedback(for call: TakeoutCall) -> String {
         if call == recommended { return explanation }
-        if call == alternative { return "That is a reasonable alternative. " + explanation }
+        if call == alternative {
+            if call == .double {
+                return "Double also works because you have opening strength, shortage and support for all three other suits. " + explanation
+            }
+            return "Your alternative earns full credit. " + explanation
+        }
         if case .afterPartnerDouble = auction, call == .pass {
             return "East passed. If you pass and West passes too, West plays doubled. Only consider that with exceptional trumps. " + explanation
         }

@@ -262,8 +262,8 @@ extension CourseUnit {
                            "East opens one club. Neither side is vulnerable. Your call?", ["1♥", "Pass", "Double"],
                            "Double", "12 HCP. You can support all three replies. A natural overcall would need five cards."),
             CourseExercise("8.2", "QJ A73 K854 QJ87",
-                           "East opens one spade. Neither side is vulnerable. Your call?", ["1NT", "Double", "2♣"],
-                           "Double", "13 HCP. Short spades and tolerance for every other suit are ideal. You are below 16 for 1NT."),
+                           "East opens one spade. Neither side is vulnerable. Your call?", ["1NT", "Double", "Pass"],
+                           "Double", "13 HCP. Double shows support for each unbid suit. Pass also earns credit because the queen and jack of spades may be wasted and you have only three hearts. A direct 1NT needs 16–18.", alternative: "Pass"),
             CourseExercise("8.3", "Q932 AKJ2 2 KQ76",
                            "East opens one diamond. Neither side is vulnerable. Your call?", ["Double", "1♠", "1♥"],
                            "Double", "15 HCP. Four cards in each major give partner a genuine choice. Neither major is long enough for an overcall."),
@@ -292,7 +292,7 @@ extension CourseUnit {
 
     private static let unit9 = CourseUnit(
         id: 9, title: "Reply to partner’s double",
-        guide: "After a takeout double and a pass, normally respond even with no points. Bid cheaply with 0–8 or jump with 9–12. Prefer a major at equal length. With a balanced hand, a guard and no unbid major, bid 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15.",
+        guide: "After a takeout double and a pass, normally respond even with no points. Bid cheaply with 0–8 or jump with 9–12. Consider a good four-card major even with a longer minor. With balanced shape and good stops, bid 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15.",
         exercises: [
             CourseExercise("9.1", "9842 942 762 854",
                            "West opens one club. North doubles. East passes. What do you call?", ["1♠", "Pass", "2♠"],
@@ -304,8 +304,8 @@ extension CourseUnit {
                            "West opens one diamond. North doubles. East passes. What do you call?", ["Pass", "1♥", "2♣"],
                            "1♥", "7 HCP. With equally long hearts and clubs, prefer the major and stay low."),
             CourseExercise("9.4", "J543 AK2 J84 752",
-                           "West opens one heart. North doubles. East passes. What do you call?", ["Pass", "2♠", "1♠"],
-                           "2♠", "9 HCP. One spade would show at most eight. Jump one level to invite game."),
+                           "West opens one heart. North doubles. East passes. What do you call?", ["1NT", "2♠", "1♠"],
+                           "2♠", "9 HCP. Jump to invite with four spades. A simple 1♠ shows 0–8 here. With weak spades, balanced shape and two heart stops, 1NT also earns credit.", alternative: "1NT"),
             CourseExercise("9.5", "97 KQ83 Q63 A943",
                            "West opens one spade. North doubles. East passes. What do you call?", ["3♥", "2♥", "3♣"],
                            "3♥", "11 HCP. Prefer hearts to equally long clubs. The cheapest heart bid is two, so the jump is three."),

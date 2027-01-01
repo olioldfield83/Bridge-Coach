@@ -836,7 +836,7 @@ extension TakeoutPractice: BidRound {
     fileprivate static var title: String { "Takeout doubles" }
     fileprivate static var question: String { "What do you call as South?" }
     fileprivate static var agreements: String {
-        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Prefer an unbid major. With 11+ and no clear choice, cue bid their suit."
+        "X means double. Over one of a suit, look for 12+ points, at most two in their suit and three or more in each other suit. Strong hands can double then bid again. After partner doubles and East passes, normally respond even with zero points. Bid your best suit cheaply with 0–8 or jump with 9–12. With a guard and balanced shape use 1NT on 6–9, 2NT on 10–12 or 3NT on 13–15. Weigh a good four-card major against a longer minor. With six strong trumps and extra playing strength, consider game. With 11+ and no clear choice, cue bid their suit."
     }
     fileprivate var auction: PracticeAuction { .takeout(advice.auction) }
     fileprivate var vulnerability: Vulnerability { advice.vulnerability }
@@ -1028,7 +1028,7 @@ private struct BidPracticeView<Round: BidRound>: View {
     private func feedback(_ bid: Round.Call) -> some View {
         let value = HandEvaluation(exercise.hand)
         let heading = bid == exercise.recommended ? "Well bid" :
-            (bid == exercise.alternative ? "Reasonable choice" : "Review your bid")
+            (bid == exercise.alternative ? "Good alternative" : "Review your bid")
         return VStack(alignment: .leading, spacing: 12) {
             Text(heading).font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
@@ -1176,10 +1176,14 @@ private struct FullAuctionView: View {
 
     private func feedback(_ attempt: AuctionCall, _ step: AuctionPractice.Step) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(attempt == step.call ? "Well bid" : "Compare your call")
+            Text(attempt == step.call ? "Well bid" :
+                 (attempt == step.alternative ? "Good alternative" : "Compare your call"))
                 .font(.title2.bold()).accessibilityFocused($focus, equals: .feedback)
             Text("You chose \(attempt.spoken) · \(HandEvaluation(coach.hand).highCardPoints) points")
             Text("Coach recommends \(step.call.spoken)").font(.headline)
+            if attempt == step.alternative {
+                Text("Your call earns full credit. Continue with the coach’s bid for this lesson or play your own line below.")
+            }
             Text(step.reason)
             Button("Continue with \(step.call.spoken)") { coach.proceed() }
                 .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
@@ -1355,7 +1359,8 @@ private struct CourseRound: View {
                     }
                     if let answer {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(answer == item.answer ? "Well done" : "Review your answer")
+                            Text(answer == item.alternative ? "Good alternative" :
+                                 (item.accepts(answer) ? "Well done" : "Review your answer"))
                                 .font(.title2.bold()).accessibilityFocused($focus, equals: .feedback)
                             Text("You chose \(spoken(answer))")
                             if answer != item.answer {

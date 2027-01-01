@@ -89,3 +89,44 @@ private func checkTakeout(_ cards: String, _ points: Int, _ auction: TakeoutAuct
         #expect(round.advice.vulnerability == advice.vulnerability)
     }
 }
+
+@Test func takeoutJudgementHands() throws {
+    let auction = TakeoutAuction.afterPartnerDouble(.hearts)
+    let major = try checkTakeout("KQ52 82 T9 98543", 5, auction, .bid(.suit(1, .spades)))
+    #expect(major.alternative == .bid(.suit(2, .clubs)))
+    #expect(major.feedback(for: .bid(.suit(2, .clubs))).contains("full credit"))
+    let minor = try checkTakeout("8542 82 T9 KQ543", 5, auction, .bid(.suit(2, .clubs)))
+    #expect(minor.alternative == .bid(.suit(1, .spades)))
+    let jump = try checkTakeout("KQ52 82 AT 98543", 9, auction, .bid(.suit(2, .spades)))
+    #expect(jump.alternative == .bid(.suit(3, .clubs)))
+    let game = try checkTakeout("KT7543 A52 9 AT3", 11, auction, .bid(.suit(2, .spades)))
+    #expect(game.alternative == .bid(.suit(4, .spades)))
+    let thin = try holding("AK7 J765 542 A84")
+    #expect(TakeoutAdvice(hand: thin, auction: auction, vulnerability: .neither) == nil)
+    let noStop = try checkTakeout("J543 872 AJ4 K52", 9, auction, .bid(.suit(2, .spades)))
+    #expect(noStop.alternative == nil)
+}
+
+@Test func takeoutStrongSuitAndBalancedPriority() throws {
+    try checkTakeout("AKQ75 A2 KJ43 82", 17, .direct(.hearts), .double)
+    try checkTakeout("AKQ75 A32 KJ4 82", 17, .direct(.hearts), .bid(.noTrump(1)))
+}
+
+@Test func courseAndPracticeAgreeOnTakeoutAlternatives() throws {
+    let cautious = try checkTakeout("QJ A73 K854 QJ87", 13, .direct(.spades), .double)
+    #expect(cautious.alternative == .pass)
+    let stopped = try checkTakeout("J543 AK2 J84 752", 9, .afterPartnerDouble(.hearts), .bid(.suit(2, .spades)))
+    #expect(stopped.alternative == .bid(.noTrump(1)))
+    var progress = CourseProgress()
+    for (id, accepted, wrong) in [("8.2", "Pass", "1NT"), ("9.4", "1NT", "1♠")] {
+        let questions = CourseUnit.all.flatMap { $0.exercises }
+        let item = try #require(questions.first { $0.id == id })
+        #expect(item.choices.contains(accepted))
+        #expect(item.accepts(item.answer))
+        #expect(item.accepts(accepted))
+        progress.record(wrong, for: item)
+        #expect(progress.needsReview(item))
+        progress.record(accepted, for: item)
+        #expect(progress.missed.isEmpty)
+    }
+}

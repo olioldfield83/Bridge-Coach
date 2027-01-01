@@ -173,3 +173,12 @@ private func playAuction(_ calls: [AuctionCall], dealer: Seat = .south) throws -
     let expected: [AuctionCall] = [.bid(2, .diamonds), .bid(2, nil), .bid(3, nil)]
     #expect(steps.map(\.call) == expected)
 }
+
+@Test func guidedTakeoutPreservesBothSuitChoices() throws {
+    let north = try holding("AJ74 KJ J432 KQ7")
+    let south = try holding("KQ52 82 T9 98543")
+    let steps = try #require(AuctionPractice.compete(.one(.hearts), bidder: north, partner: south, risk: .neither))
+    let reply = try #require(steps.last)
+    #expect(reply.call == .bid(1, .spades))
+    #expect(reply.alternative == .bid(2, .clubs))
+}
