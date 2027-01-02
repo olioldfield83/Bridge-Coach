@@ -2169,13 +2169,133 @@ private struct DefenceAdvice: View {
     }
 }
 
+private struct AnalysisSummary: View {
+    let report: HandAnalysis
+
+    var body: some View {
+        Section("How the hand unfolded") {
+            Text(report.made ? "South made the contract" : "East–West defeated the contract").font(.headline)
+            Text("Your side took \(report.taken) tricks against a target of \(report.target).")
+            Text("Trick \(report.settledAt) secured the result. Later tricks can still affect the score.")
+            if let plan = report.openingCount {
+                if report.game.trump == nil {
+                    Text("The opening plan counted \(plan) top winners on paper. You finished with \(report.taken) tricks. Check how entries and suit development affected the total.")
+                } else {
+                    Text("The opening plan estimated \(plan) potential losers. You lost \(13 - report.taken) tricks. Look for ruffs and discards that changed the count.")
+                }
+            }
+            if let trump = report.game.trump {
+                let west = report.cards(.west, before: 1).filter { $0.suit == trump }.count
+                let east = report.cards(.east, before: 1).filter { $0.suit == trump }.count
+                let ruffs = report.rounds.filter { $0.ruffed }.count
+                Text("Starting trumps · West \(west), East \(east). Tricks won by ruffing across both sides · \(ruffs).")
+            }
+            DisclosureGroup("Winners by suit") {
+                ForEach(Suit.allCases, id: \.self) { suit in
+                    let wins = report.rounds.filter { round in
+                        round.trick.plays.contains { $0.seat == round.trick.winner && $0.card.suit == suit }
+                    }
+                    let ns = wins.filter { $0.trick.winner == .north || $0.trick.winner == .south }.count
+                    VStack(alignment: .leading) {
+                        Text("\(suit.symbol) \(suit.name)").bold().foregroundStyle(suit.ink)
+                        Text("North–South \(ns) · East–West \(wins.count - ns)")
+                    }.accessibilityElement(children: .combine)
+                }
+                Text("Counted by the winning card’s suit. Ruffs count as trump wins.").font(.footnote)
+            }
+            DisclosureGroup("All four starting hands") {
+                ReviewHoldings(report: report, number: 1)
+            }
+        }
+        Section("Decisions to revisit") {
+            ForEach(report.priorities) { moment in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Trick \(moment.id) · \(moment.reconsider ? "Compare plays" : "What worked")").bold()
+                    Text(comment(moment))
+                }
+            }
+            if report.priorities.isEmpty {
+                Text("No clear examples stood out. Review the opening lead and the trick that secured the result.")
+            }
+            Text("On replay").bold()
+            Text(replay)
+            Text("An alternative can win the current trick without improving the final result. Ducking or unblocking may be deliberate.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func comment(_ moment: HandAnalysis.Moment) -> String {
+        let play = "\(moment.play.seat.name)’s \(moment.play.card.spoken)"
+        let other = moment.alternative?.spoken ?? "alternative card"
+        switch moment.finding {
+        case .declinedWinner: return "\(play) let the opponents win. The \(other) would have won in fourth seat."
+        case .cheaperWinner: return "\(play) won. The \(other) would also have won and kept the higher card available."
+        case .keptHighCard: return "\(play) took the trick as cheaply as possible, keeping the \(other) for later."
+        case .letPartnerWin: return "\(play) left the lead with the other hand on your side. You kept the \(other) instead of overtaking."
+        case .ruff: return "\(play) won by ruffing a side suit."
+        case .overruff: return "\(play) beat an opponent’s lower trump to win the trick."
+        case .promoted: return "\(play) won after every higher card in that suit had gone."
+        }
+    }
+
+    private var replay: String {
+        if let first = report.priorities.first(where: { $0.reconsider }), let other = first.alternative {
+            return "Repeat the same plays up to trick \(first.id). Try the \(other) from \(first.play.seat.name) and compare who leads next and which entries remain."
+        }
+        if report.game.trump != nil {
+            return "Count trumps after each round. Check whether drawing another round would remove a useful ruff."
+        }
+        return report.defender == nil
+            ? "Count your top winners before trick one. Keep an entry to the suit you plan to establish."
+            : "Follow the opening suit. Check when partner can regain the lead to cash established winners."
+    }
+}
+
+private struct ReviewHoldings: View {
+    let report: HandAnalysis
+    let number: Int
+
+    var body: some View {
+        ForEach(Seat.allCases, id: \.self) { seat in
+            let cards = report.cards(seat, before: number)
+            HoldingView(title: seat.name, holding: Suit.allCases.map { suit in
+                cards.filter { $0.suit == suit }.map { $0.rank.symbol }.joined()
+            })
+        }
+    }
+}
+
+private struct RoundDetails: View {
+    let report: HandAnalysis
+    let number: Int
+
+    var body: some View {
+        let round = report.rounds[number - 1]
+        Text("After trick \(number) · North–South \(round.northSouth) · East–West \(round.eastWest)").font(.subheadline)
+        if let left = round.trumpsLeft {
+            Text("Trumps left across all hands · \(left)").font(.subheadline)
+        }
+        if number == report.settledAt { Text("Contract result secured here").bold() }
+        DisclosureGroup("Hands before trick \(number)") {
+            ReviewHoldings(report: report, number: number)
+        }
+    }
+}
+
 private struct DefenceHistory: View {
     let table: DefenceTable
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        let report = table.analysis
+        return NavigationStack {
             List {
+                if let report {
+                    AnalysisSummary(report: report)
+                    if let score = table.score {
+                        Text("\(table.game.spoken) · East–West score \(score.eastWest)")
+                    }
+                }
                 ForEach(table.history.indices, id: \.self) { index in
                     let trick = table.history[index]
                     Section("Trick \(index + 1) · \(trick.winner.name) won") {
@@ -2185,6 +2305,7 @@ private struct DefenceHistory: View {
                         }
                         if let comment = table.fourthSeatReview(at: index) { Text(comment) }
                         DefenceAdvice(hint: table.notes[index])
+                        if let report { RoundDetails(report: report, number: index + 1) }
                     }
                 }
             }
@@ -2465,8 +2586,10 @@ private struct HandReview: View {
     @State private var highlightsOnly = false
 
     var body: some View {
+        let report = table.analysis
         let tricks = table.review
-        let highlights = tricks.filter { $0.finding != .won && $0.finding != .lost }
+        let featured = Set(report?.priorities.map(\.id) ?? [])
+        let highlights = tricks.filter { featured.contains($0.id) || ($0.finding != .won && $0.finding != .lost) }
         return NavigationStack {
             List {
                 Section {
@@ -2492,10 +2615,12 @@ private struct HandReview: View {
                         Toggle("Highlights only (\(highlights.count))", isOn: $highlightsOnly)
                     }
                 }
+                if let report { AnalysisSummary(report: report) }
                 ForEach(highlightsOnly ? highlights : tricks) { item in
                     Section {
                         TrickStrip(plays: item.trick.plays)
                         Text(item.explanation)
+                        if let report { RoundDetails(report: report, number: item.id) }
                     } header: {
                         Text("Trick \(item.id) · \(item.trick.winner.name) won")
                     }
