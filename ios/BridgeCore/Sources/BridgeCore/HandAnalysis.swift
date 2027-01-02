@@ -23,7 +23,7 @@ public struct HandAnalysis: Sendable {
         public let moment: Moment?
     }
 
-    public let game: PracticeGame
+    public let game: AuctionContract
     public let defender: Seat?
     public let rounds: [Round]
     public let settledAt: Int
@@ -32,7 +32,7 @@ public struct HandAnalysis: Sendable {
     public let taken: Int
     public var openingCount: Int? {
         guard defender == nil else { return nil }
-        return DeclarerPlan(dummy: cards(.north, before: 1), south: cards(.south, before: 1), game: game).count
+        return DeclarerPlan(dummy: cards(.north, before: 1), south: cards(.south, before: 1), trump: game.trump, target: target).count
     }
     public var moments: [Moment] { rounds.compactMap(\.moment) }
     public var priorities: [Moment] {
@@ -42,7 +42,13 @@ public struct HandAnalysis: Sendable {
     }
 
     init?(history: [CompletedTrick], game: PracticeGame, defender: Seat?) {
+        let contract = AuctionContract(level: game.level, trump: game.trump, doubling: .undoubled, declarer: .south)
+        self.init(history: history, contract: contract, defender: defender)
+    }
+
+    init?(history: [CompletedTrick], contract game: AuctionContract, defender: Seat?) {
         guard history.count == 13 else { return nil }
+        let declaringNS = game.declarer == .north || game.declarer == .south
         self.game = game
         self.defender = defender
         let needed = game.level + 6
@@ -63,11 +69,13 @@ public struct HandAnalysis: Sendable {
                                  trumpsLeft: left, ruffed: ruffed, moment: moment))
         }
         rounds = details
-        made = won >= needed
-        guard let settled = details.first(where: { $0.northSouth >= needed || $0.eastWest >= 14 - needed }) else { return nil }
+        let declarerWins = declaringNS ? won : 13 - won
+        made = declarerWins >= needed
+        let nsTarget = declaringNS ? needed : 14 - needed
+        guard let settled = details.first(where: { $0.northSouth >= nsTarget || $0.eastWest >= 14 - nsTarget }) else { return nil }
         settledAt = settled.id
         target = defender == nil ? needed : 14 - needed
-        taken = defender == nil ? won : 13 - won
+        taken = defender == nil ? declarerWins : 13 - declarerWins
     }
 
     public func cards(_ seat: Seat, before number: Int) -> [Card] {

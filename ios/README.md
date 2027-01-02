@@ -12,7 +12,7 @@ At the next simulator milestone, search for **2NT** and compare the two response
 
 ## Advanced bidding
 
-Open **Advanced bidding** for fresh South hands with specified auction situations. The trainer evaluates the visible holding under the stated agreements. The other three hands are not simulated. The separate **Full auctions** trainer still uses its original guided sequences. See [PR24–26 simulator checks](PROGRESS-MILESTONE.md).
+Open **Advanced bidding** for fresh South hands with specified auction situations. The trainer evaluates the visible holding under the stated agreements. The other three hands are not simulated. The separate **Full auctions and play** trainer lets you play out the resulting contract. See [PR24–26 simulator checks](PROGRESS-MILESTONE.md).
 
 The [EBU Standard English Modern Acol notes](https://www.ebu.co.uk/documents/laws-and-ethics/convention-cards/Modern%20Acolv2.pdf) inform the negative double and fourth-suit examples. These lessons use our partnership choices, including no transfers and a natural 10-point minimum for a two-level new suit. They cover selected auctions, not every possible application of a convention.
 
@@ -235,15 +235,24 @@ The teaching baseline is sections C.3 and C.4 of [Standard English Modern Acol](
 At the next milestone check each menu option and Next hand. In balancing check both passes. In penalty practice check the contrast between strong and weak trumps. After interference check the available bids against East’s call, including no further double over a redouble. Verify that East’s opening, South’s double, West’s pass, North’s reply and East’s pass appear in order. Check that retry keeps the cards, the first answer alone scores, and Our Acol System finds “doubler’s rebid”. Try a guided double in Full auctions and verify that the auction still counts once.
 
 
-## Full auctions
+## Full auctions and play
 
 **Guided South** deals fresh boards and selects a sequence the existing teaching rules can finish. You see South’s hand and the calls so far. Choose a call, read the explanation, then continue with the coach’s call or retry. If you prefer your own call, switch to controlling all seats from that exact point on the same deal. No further automatic advice is given in that mode. The guided review shows the calls made on the coached line.
 
-The partnership exercises cover selected suit raises, weak twos, no-trump invitations, natural takeouts, Stayman and major fits. For example, after Stayman over 1NT, invite with 11–12 points and accept with 14. Selected competitive boards start with an opponent opening, followed by a simple overcall or a takeout double, partner’s response and the doubler’s rebid. Opponents otherwise pass by assumption. The coach filters out unsupported sequences including slam exploration and further interference. Its recommendation is one teaching line and other legal choices may be reasonable.
+The partnership exercises cover selected suit raises, weak twos, no-trump invitations, natural takeouts, Stayman and major fits. For example, after Stayman over 1NT, invite with 11–12 points and accept with 14. Selected competitive boards start with an opponent opening, followed by a simple overcall or a takeout double, partner’s response and the doubler’s rebid. When East or West opens and both North and South have balanced hands of at most nine points with no five-card suit, the guided exercise can run the East–West partnership sequence while North–South pass. Opponents otherwise pass by assumption. The coach filters out unsupported sequences including slam exploration and further interference. Its recommendation is one teaching line and other legal choices may be reasonable.
 
 **All four seats** deals an unrestricted board. Bid each hand in turn through seven no trumps, with doubles and redoubles when legal. Changing the mode with the picker starts a fresh board. Restart keeps the current board and vulnerability and goes back to the dealer. This ungraded mode does not record results.
 
-The auction engine handles in-turn calls, including four opening passes, three consecutive passes after a bid, and the first player of the winning partnership to name the final strain. See the [EBU law book](https://www.ebu.co.uk/documents/laws-and-ethics/laws/law-book-2017-ebu.pdf), definitions and Laws 17–22. Results show the contract, declarer, opening leader and tricks required. No play result or score is assumed.
+The auction engine handles in-turn calls, including four opening passes, three consecutive passes after a bid, and the first player of the winning partnership to name the final strain. See the [EBU law book](https://www.ebu.co.uk/documents/laws-and-ethics/laws/law-book-2017-ebu.pdf), definitions and Laws 17–22. Results show the contract, declarer, opening leader and tricks required. A passed-out board scores zero. Otherwise choose Play the contract or Defend as South. The same board, dealer, vulnerability, auction and doubling carry into play. The learner plays North and South when either declares, including when South is dummy. When East or West declares, the learner plays only South. Dummy appears after the opening lead. In All four seats the earlier auction already exposed hands.
+
+After 13 tricks, view signed duplicate scores and expand the declarer breakdown. Review auction and play includes the actual calls, guided South explanations where applicable, decisions and all 13 tricks. Replay this contract keeps the auction and resets play. Go back to restart bidding or choose Next deal. A completed guided auction still records one result. The continuation and free auctions do not record separate practice attempts.
+
+### Next milestone checks
+
+- Finish a Guided South auction. Compare the dealer, original South hand, calls, vulnerability, leader and target before and after entering play. Finish the hand, review the score and auction, then replay without adding a second result.
+- In All four seats pass until North opens one heart. Pass as East, raise to two hearts as South, then pass three times. Check North declares, East leads, South is dummy and the target is eight. Try a minor part-score and a slam too.
+- Pass until East opens one diamond. Double as South and redouble as West, then pass three times. South leads before dummy appears. The defence needs seven tricks. Confirm the signed scores cancel and the review names the correct side.
+- Try four opening passes. Check that there is no play button. Check both device sizes, larger text, VoiceOver and both appearances.
 
 At the bidding milestone after PR #16, cover a guided auction with multiple South decisions, an alternative continued manually, four passes, a doubled contract, restart and a new board. Check auction order, VoiceOver, large text and both appearances on iPhone and iPad.
 

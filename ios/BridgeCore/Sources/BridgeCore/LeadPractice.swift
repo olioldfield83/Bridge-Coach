@@ -31,14 +31,18 @@ public struct LeadAdvice: Sendable {
 
     /// Choose the card within a specified suit, using only West's cards.
     public init?(hand: Hand, suit: Suit, game: PracticeGame) {
+        self.init(hand: hand, suit: suit, trump: game.trump)
+    }
+
+    init?(hand: Hand, suit: Suit, trump: Suit?) {
         let ranks = hand.ranks(in: suit)
-        guard let top = ranks.first, suit != game.trump else { return nil }
+        guard let top = ranks.first, suit != trump else { return nil }
         let cardRank: Rank
         if ranks.count >= 3, top.rawValue >= Rank.ten.rawValue,
            top.rawValue - ranks[2].rawValue == 2 {
             cardRank = top
             reason = "The three highest cards touch. Start with the top of the sequence to show partner the run of touching cards."
-        } else if game == .noTrump {
+        } else if trump == nil {
             guard ranks.count >= 4, top.rawValue >= Rank.jack.rawValue else { return nil }
             let second = ranks[1]
             let third = ranks[2]
