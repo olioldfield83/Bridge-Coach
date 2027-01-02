@@ -212,7 +212,7 @@ private struct PersonalisedPracticeView: View {
         case .takeout: BidPracticeView<TakeoutPractice>(focusHand: controls)
         case .lead: LeadTrainer(focusHand: controls)
         case .advanced: BidPracticeView<AdvancedPractice>(focusHand: controls)
-        case .auction, .declarer: EmptyView()
+        case .auction, .declarer, .defence: EmptyView()
         }
     }
 }
@@ -266,7 +266,7 @@ private struct ProgressDashboard: View {
                     }
                     DisclosureGroup("How results are counted") {
                         Text("Each random hand counts once. Your first choice counts, including accepted alternatives. A guided auction counts when completed and needs a good first call at every South decision. Free auctions and skipped hands are excluded.")
-                        Text("Declarer results use the first completed play of a deal. Replays do not add hands. Course questions use your latest answer and are separate from practice hands.")
+                        Text("Declarer and defence results use the first completed play of a deal. Defeat the contract to succeed in defence. Replays do not add hands. Course questions use your latest answer and are separate from practice hands.")
                     }
                 }
                 Section("Where to focus") {
@@ -320,7 +320,9 @@ private struct ProgressDashboard: View {
             Text(area.title).font(.headline)
             if let rate = stats.rate {
                 let percentage = rate.formatted(.percent.precision(.fractionLength(0)))
-                if area == .declarer {
+                if area == .defence {
+                    Text("\(stats.successes) of \(stats.hands) contracts defeated · \(percentage)")
+                } else if area == .declarer {
                     Text("\(stats.successes) made · \(stats.hands - stats.successes) down · \(percentage) made")
                 } else {
                     Text("\(stats.successes) of \(stats.hands) correct · \(percentage)")
@@ -334,6 +336,7 @@ private struct ProgressDashboard: View {
 
     private func resultLabel(_ result: PracticeResult) -> String {
         if let contract = result.contract {
+            if result.area == .defence { return contract + (result.success ? " · Defeated" : " · South made it") }
             return contract + (result.success ? " · Made" : " · Down")
         }
         return result.success ? "Correct" : "Needs practice"
@@ -598,6 +601,12 @@ private struct HomeView: View {
                         TechniquePractice()
                     } label: {
                         Label("Declarer techniques", systemImage: "lightbulb")
+                            .frame(minHeight: 44)
+                    }
+                    NavigationLink {
+                        DefenceTrainer()
+                    } label: {
+                        Label("Defence trainer", systemImage: "shield")
                             .frame(minHeight: 44)
                     }
                     Button { showingLeads = true } label: {
@@ -2029,6 +2038,158 @@ private struct TrickStrip: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(play.seat.name) played \(play.card.spoken)")
             }
+        }
+    }
+}
+
+private struct DefenceTrainer: View {
+    @EnvironmentObject private var learning: LearningStore
+    @State private var table = DefenceTable.deal(.noTrump, as: .west)
+    @State private var tracker = HandAttempt()
+    @State private var replacement: DefenceTable.Position?
+    @State private var game = PracticeGame.noTrump
+    @State private var confirm = false
+    @State private var reveal = false
+    @State private var reviewing = false
+    @AccessibilityFocusState private var focused: Bool
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Defend \(table.game.spoken) as \(table.position.rawValue)").font(.title2.bold()).id("top")
+                    Text("South declares · \(table.vulnerability.label)")
+                    Text("East–West \(table.taken) · North–South \(table.history.count - table.taken)").bold()
+                    Text("Take \(table.target) tricks to defeat the contract.")
+                    Text(instruction).font(.headline).accessibilityFocused($focused)
+                    if !table.current.isEmpty { TrickStrip(plays: table.current) }
+                    if table.paused || table.score != nil {
+                        completed
+                    } else {
+                        decision
+                    }
+                    controls
+                }.padding().frame(maxWidth: 620)
+            }.background(Color(uiColor: .systemGroupedBackground))
+            .onChange(of: table.current) { _, _ in
+                scroll.scrollTo("top", anchor: .top)
+                focused = true
+            }
+        }
+        .navigationTitle("Defence trainer").navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Leave this unfinished defence?", isPresented: $confirm) {
+            Button("Start again", role: .destructive) { start() }
+        }
+        .sheet(isPresented: $reviewing) { DefenceHistory(table: table) }
+    }
+
+    private var instruction: String {
+        if table.paused || table.score != nil {
+            return "\(table.history.last?.winner.name ?? "") won trick \(table.history.count)"
+        }
+        let position = ["Lead", "Play second", "Play third", "Play fourth"][table.current.count]
+        return "Trick \(table.history.count + 1) · \(position) as \(table.position.rawValue)"
+    }
+
+    @ViewBuilder private var decision: some View {
+        if let dummy = table.dummy {
+            HoldingView(title: "North · Dummy", holding: Suit.allCases.map { suit in
+                dummy.filter { $0.suit == suit }.map { $0.rank.symbol }.joined()
+            })
+        } else {
+            Text("Choose your opening lead to reveal dummy.")
+        }
+        Text("\(table.position.rawValue) · Your hand").font(.headline)
+        CardChoices(cards: table.hand, legal: table.legal) { card in
+            reveal = false
+            table.choose(card)
+            if table.score != nil {
+                learning.add(tracker.finish(.defence, success: table.taken >= table.target, contract: table.game.rawValue))
+            }
+        }
+        Button(reveal ? "Hide hint" : "Show hint") { reveal.toggle() }
+        if reveal, let hint = table.hint { DefenceAdvice(hint: hint) }
+    }
+
+    @ViewBuilder private var completed: some View {
+        if let score = table.score {
+            Text(table.taken >= table.target ? "Contract defeated" : "South made the contract").font(.title2.bold())
+            Text("East–West score · \(score.eastWest)").bold()
+        } else {
+            Button("Next trick") { table.nextTrick() }
+                .buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+        }
+        if let comment = table.fourthSeatReview(at: table.history.count - 1) { Text(comment) }
+        if let note = table.notes.last { DefenceAdvice(hint: note) }
+    }
+
+    @ViewBuilder private var controls: some View {
+        if !table.history.isEmpty {
+            Button("Review completed tricks (\(table.history.count))") { reviewing = true }.buttonStyle(.bordered)
+        }
+        DisclosureGroup("How to defend") {
+            Text("West leads. Defend one seat while your partner and both declaring hands play automatically. Follow suit when you can. The coach uses your cards, exposed dummy and public play. Its suggestions are examples and other plays can work. Only the first finished result counts, even when you use hints.")
+        }
+        Button("Replay this deal") { prepare(nil, table.game) }.buttonStyle(.bordered)
+        Menu("New defence deal") {
+            ForEach(DefenceTable.Position.allCases, id: \.self) { seat in
+                Section(seat.rawValue) {
+                    ForEach(PracticeGame.allCases, id: \.self) { contract in
+                        Button("\(seat.rawValue) · \(contract.spoken)") { prepare(seat, contract) }
+                    }
+                }
+            }
+        }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+    }
+
+    private func prepare(_ seat: DefenceTable.Position?, _ contract: PracticeGame) {
+        replacement = seat
+        game = contract
+        if table.score == nil && !table.notes.isEmpty { confirm = true }
+        else { start() }
+    }
+
+    private func start() {
+        reveal = false
+        if let replacement {
+            tracker = HandAttempt()
+            table = DefenceTable.deal(game, as: replacement)
+        } else { table.restart() }
+    }
+}
+
+private struct DefenceAdvice: View {
+    let hint: DefenceTable.Advice
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Coach’s suggestion · \(hint.card.spoken)").bold()
+            Text(hint.reason)
+        }.padding().frame(maxWidth: .infinity, alignment: .leading)
+            .background(paper, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private struct DefenceHistory: View {
+    let table: DefenceTable
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(table.history.indices, id: \.self) { index in
+                    let trick = table.history[index]
+                    Section("Trick \(index + 1) · \(trick.winner.name) won") {
+                        TrickStrip(plays: trick.plays)
+                        if let play = trick.plays.first(where: { $0.seat == table.position.seat }) {
+                            Text("You played \(play.card.spoken)")
+                        }
+                        if let comment = table.fourthSeatReview(at: index) { Text(comment) }
+                        DefenceAdvice(hint: table.notes[index])
+                    }
+                }
+            }
+            .navigationTitle("Defence review").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
         }
     }
 }

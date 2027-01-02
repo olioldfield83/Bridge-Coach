@@ -29,7 +29,7 @@ Advanced bidding has its own first-choice totals. It enters the personalised mix
 
 Open **Personalised practice** on Home or under **My Progress → Where to focus**. Preview six hands, start the session, answer each hand and select **See results** after the last one. **Plan another session** recalculates the mix.
 
-- Use the same comparison as My Progress. The lowest first-choice accuracy among eligible trainers determines the focus. Whole auctions and declarer contracts are separate measures.
+- Use the same comparison as My Progress. The lowest first-choice accuracy among eligible trainers determines the focus. Whole auctions, declarer contracts and defended contracts are separate measures.
 - Before a comparison is available, use missed course questions from lessons 3–9, 11 and 13–16. Multiple misses in the same topic do not multiply its weight. If there is no matching miss, play one hand from each of the six least practised eligible topics.
 - Normally four hands go to the focus topics in rotation and two go to other, less practised topics. If five or six topics tie for priority, each gets a turn.
 - The plan stays fixed during play. The first answer per hand updates the existing on-device totals immediately. Retry keeps the same cards and score. Leaving early keeps submitted results and discards the unfinished plan. The course review list changes only when you answer the actual course questions.
@@ -43,7 +43,7 @@ Open **Personalised practice** on Home or under **My Progress → Where to focus
 
 ## My Progress
 
-Open **My Progress** from Home to review course completion by lesson, correct missed questions and see practice results. The app uses the existing app-only UserDefaults store. The versioned key `bridgeCoach.learning.v1` contains starter topics, latest course choices, aggregate counts and up to 20 dated practice outcomes (including the contract for declarer play). Full deals, individual bids in random practice and trick histories are not persisted. There is no account or cross-device sync.
+Open **My Progress** from Home to review course completion by lesson, correct missed questions and see practice results. The app uses the existing app-only UserDefaults store. The versioned key `bridgeCoach.learning.v1` contains starter topics, latest course choices, aggregate counts and up to 20 dated practice outcomes (including the contract for declarer play and defence). Full deals, individual bids in random practice and trick histories are not persisted. There is no account or cross-device sync.
 
 - Course scores use the latest answer. Fixed exercises and starters are separate from the total practice hands.
 - Bidding and lead trainers count the first choice per hand. Guided auctions count once on completion, requiring every first South decision to be accepted. Recommended calls and accepted alternatives both count. Free auctions, skipped questions and unscored deal exploration add nothing.
@@ -250,6 +250,14 @@ At the bidding milestone after PR #16, cover a guided auction with multiple Sout
 ## Opening lead practice
 
 In Card play, choose the opening card as West against South’s 3NT, four hearts or four spades. The exercise gives the suit to isolate card selection. Only West’s cards, the given suit and the contract inform the answer. Ambiguous holdings are filtered out. Try again preserves the hand and Next hand deals a new one. The contract is set on a random deal with 25–29 points between North and South and either two balanced hands for 3NT or a major fit with at least four trumps in South. No auction or makeability is assumed.
+
+## Defence trainer
+
+Open Card play → Defence trainer. West starts against 3NT. New defence deal lets you choose West or East against 3NT, four hearts or four spades. South declares. West leads before dummy is exposed. East first sees the opening lead and North’s play. Take five tricks against 3NT or four against a major game to defeat it.
+
+The partner and hint engine use only their own holding, exposed dummy and public play. The practice declarer uses North and South and public play. These are offline rules and can miss stronger lines. Suggestions are captured before later cards appear. Review completed tricks to compare your card with the suggestion. Fourth-seat feedback can identify a cheaper winner, a missed trick or a change of lead without predicting the whole deal.
+
+Only the first completed result counts per deal, including when hints are used. Replaying preserves all hands, position, contract and vulnerability. My Progress shows contracts defeated separately from single-decision accuracy. Cards and trick reviews stay in memory.
 
 ## Declarer table
 

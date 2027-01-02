@@ -25,3 +25,11 @@ For problems, capture a screenshot with the game, hand, trick number and cards v
 - Open Card play → Declarer techniques. Answer a question incorrectly and read the explanation. Retry, choose the correct answer and advance. Check that switching topics clears the answer and starts at question one. Complete all three topics and confirm practice totals have not changed.
 - At the declarer table compare counts before playing. Where Ideas for this deal appears, check each holding against North and South. The opening suit must be excluded. Leading towards North’s ace–queen puts West second, and leading towards South puts East second.
 - Check that opening a hint leaves the turn unchanged, playing from dummy returns to live hints and replay clears the revealed answer. Check suit colours, larger text and VoiceOver on both device sizes.
+
+## Defence at the next milestone
+
+- Open Card play → Defence trainer as West. Confirm dummy is hidden before the opening lead, including when using Show hint. Play a card and compare all four plays with the winner. Tap Next trick and check that North’s remaining cards appear.
+- Try New defence deal and cancel. Then choose East against four hearts. West and North should have played first. Where possible, try an off-suit card while holding the led suit. It should be disabled.
+- Review completed tricks and return to the same turn. Complete all 13 tricks and check the East–West score and result. Four tricks defeat four hearts or four spades. Five defeat 3NT.
+- Replay with the same choices. Check the same tricks and suggestions, and one completed defence result in My Progress. Relaunch to verify persistence. Check opening leads and declarer totals are unchanged.
+- Try four spades, both appearances, large text, VoiceOver and an offline session. Confirm an abandoned deal adds no result.
