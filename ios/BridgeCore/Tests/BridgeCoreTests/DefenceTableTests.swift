@@ -97,7 +97,8 @@ import Testing
     defer { defaults.removePersistentDomain(forName: name) }
     var progress = LearningProgress()
     var tracker = HandAttempt()
-    let result = try #require(tracker.finish(.defence, success: true, contract: "3NT"))
+    let first = tracker.finish(.defence, success: true, contract: "3NT")
+    let result = try #require(first)
     progress.add(result)
     let replay = tracker.finish(.defence, success: false, contract: "3NT")
     #expect(replay == nil)
