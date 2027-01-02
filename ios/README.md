@@ -282,3 +282,9 @@ On a deal, use Plan the play → Compare counts → Ideas for this deal. The fin
 ## Hand review
 
 After trick 13, open Review all 13 tricks. The score breakdown uses the same duplicate result as the table. Each trick shows the four cards in order and its winner. Highlights cover ruffs and selected fourth-seat decisions. The reviewer reconstructs the acting hand at that point from the completed play record, restricts alternatives to legal cards and checks whether a cheaper card could have won immediately. It does not estimate how an alternative would affect future tricks. A duck or unblock may be intentional. Review stays in memory and resets with the board.
+
+### Detailed post-hand analysis
+
+Complete all 13 tricks in either role and open the trick review. The summary tracks when either side reached its target, counts wins by the winning card’s suit, and reveals the starting hands. Declarer can compare the reconstructed opening estimate with the actual result. This uses the planner’s calculation, not the learner’s typed estimate. Suit contracts also show the defenders’ original trump split and the number of ruffs that won tricks.
+
+Decisions to revisit shows up to two comparisons and two examples of successful technique. The review only attributes plays to the controlled seat or seats. An alternative is offered for a fourth-seat decision where the other three plays are known. No future gain is assumed. Expand Hands before a trick to reconstruct each holding, including the card about to be played. During unfinished defence the ordinary review remains available without the full deal. Reports are calculated offline from the completed history and do not alter practice totals.

@@ -33,3 +33,11 @@ For problems, capture a screenshot with the game, hand, trick number and cards v
 - Review completed tricks and return to the same turn. Complete all 13 tricks and check the East–West score and result. Four tricks defeat four hearts or four spades. Five defeat 3NT.
 - Replay with the same choices. Check the same tricks and suggestions, and one completed defence result in My Progress. Relaunch to verify persistence. Check opening leads and declarer totals are unchanged.
 - Try four spades, both appearances, large text, VoiceOver and an offline session. Confirm an abandoned deal adds no result.
+
+## Detailed review after trick 13
+
+1. Finish 3NT as declarer. Compare the opening count with the planner and verify that winners by suit total 13. Check the result was secured at the first nine North–South or five East–West tricks.
+2. Open all four starting hands. Expand hands before tricks 1, 7 and 13. Each player should have 13, 7 and 1 card respectively. Try Highlights only and compare a suggested fourth-seat alternative with the cards held at that point.
+3. Defend four hearts or four spades. Before finishing, open the review and verify that unseen hands remain hidden. Finish and verify the first ten North–South or four East–West tricks secured the result. The running trump count must finish at zero.
+4. Check personal examples refer to your defending seat. A hand may have no clear example. Replay and try a suggested alternative. Check that no previous full report is visible during play and My Progress counts the board once.
+5. Check the summaries, individual holdings and trick cards on iPhone and iPad with light and dark appearance, large text and VoiceOver.
