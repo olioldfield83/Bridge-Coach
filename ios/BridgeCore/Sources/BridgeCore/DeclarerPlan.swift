@@ -24,15 +24,19 @@ public struct DeclarerPlan: Equatable, Sendable {
     }
 
     init(dummy: [Card], south: [Card], game: PracticeGame) {
-        let anchor = game.trump.map { suit -> Seat in
+        self.init(dummy: dummy, south: south, trump: game.trump, target: game.level + 6)
+    }
+
+    init(dummy: [Card], south: [Card], trump: Suit?, target: Int) {
+        let anchor = trump.map { suit -> Seat in
             let n = dummy.filter { $0.suit == suit }.count
             let s = south.filter { $0.suit == suit }.count
             return n > s ? .north : .south
         }
-        outsideTrumps = game.trump.map { suit in 13 - (dummy + south).filter { $0.suit == suit }.count } ?? 0
+        outsideTrumps = trump.map { suit in 13 - (dummy + south).filter { $0.suit == suit }.count } ?? 0
         reference = anchor
-        trump = game.trump
-        target = game.level + 6
+        self.trump = trump
+        self.target = target
         rows = Suit.allCases.map { suit in
             func ranks(_ hand: [Card]) -> [Rank] {
                 hand.filter { $0.suit == suit }.map(\.rank).sorted { $0.rawValue > $1.rawValue }
@@ -47,10 +51,10 @@ public struct DeclarerPlan: Equatable, Sendable {
             // Estimate one risk per missing high rank. With a near-even
             // trump split the long hand's remaining trumps are established.
             let outside = 13 - held.count
-            let rounds = suit == game.trump ? min(length, (outside + 1) / 2) : length
+            let rounds = suit == trump ? min(length, (outside + 1) / 2) : length
             let gaps = highest.prefix(rounds).filter { !held.contains($0) }
-            let shorterHasTrump = (anchor == .north ? south : dummy).contains { $0.suit == game.trump }
-            let canRuff = game.trump != nil && suit != game.trump && shorterHasTrump
+            let shorterHasTrump = (anchor == .north ? south : dummy).contains { $0.suit == trump }
+            let canRuff = trump != nil && suit != trump && shorterHasTrump
                 && length > opposite && !gaps.isEmpty
             return Row(suit: suit, north: n, south: s, winners: min(run.count, max(n.count, s.count)),
                        gaps: gaps, rounds: rounds, ruffCandidate: canRuff)

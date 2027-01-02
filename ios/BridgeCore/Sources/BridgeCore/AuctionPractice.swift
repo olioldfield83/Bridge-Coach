@@ -37,12 +37,23 @@ public struct AuctionPractice: Sendable {
         let dealer = deal.dealer
         guard let opening = OpeningAdvice(deal[dealer]), opening.recommended != .pass else { return nil }
         let continuation: [Step]?
+        var defending = false
         switch dealer {
         case .north, .south:
             continuation = Self.partnership(opening, opener: deal[dealer], partner: deal[dealer.next.next])
         case .east, .west:
-            continuation = Self.compete(opening.recommended, bidder: deal[dealer.next],
-                                        partner: deal[dealer.next.next.next], risk: vulnerability)
+            // Also offer uncontested East–West contracts when both defenders
+            // have modest, flat hands. South still makes every South call.
+            if [Seat.north, .south].allSatisfy({ seat in
+                let hand = HandEvaluation(deal[seat])
+                return hand.highCardPoints <= 9 && hand.isBalanced && hand.shape[0] <= 4
+            }) {
+                defending = true
+                continuation = Self.partnership(opening, opener: deal[dealer], partner: deal[dealer.next.next])
+            } else {
+                continuation = Self.compete(opening.recommended, bidder: deal[dealer.next],
+                                            partner: deal[dealer.next.next.next], risk: vulnerability)
+            }
         }
         guard let continuation else { return nil }
         var simulation = Auction(dealer: dealer)
@@ -51,7 +62,10 @@ public struct AuctionPractice: Sendable {
                             alternative: opening.alternative.map { AuctionCall(opening: $0) })] + continuation
         while let seat = simulation.turn {
             let step: Step
-            if simulation.history.isEmpty || seat == .north || seat == .south {
+            let northSouth = seat == .north || seat == .south
+            if defending && northSouth {
+                step = Step(.pass, "With a balanced hand, at most nine points and no five-card suit, pass and prepare to defend.")
+            } else if simulation.history.isEmpty || northSouth || defending {
                 step = actions.isEmpty ? Step(.pass, "Partner has placed the contract. No further bid is needed in this sequence.") : actions.removeFirst()
             } else {
                 step = Step(.pass, "The opponents do not compete further in this exercise.")
@@ -251,4 +265,16 @@ public struct FreeAuction: Sendable {
     }
 
     public mutating func restart() { auction = Auction(dealer: board.dealer) }
+}
+
+public extension AuctionPractice {
+    var contractPlay: ContractPlay? {
+        ContractPlay(deal: board, auction: auction, vulnerability: vulnerability)
+    }
+}
+
+public extension FreeAuction {
+    var contractPlay: ContractPlay? {
+        ContractPlay(deal: board, auction: auction, vulnerability: vulnerability)
+    }
 }

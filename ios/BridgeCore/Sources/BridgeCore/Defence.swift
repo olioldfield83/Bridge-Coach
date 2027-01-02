@@ -1,5 +1,5 @@
-/// South declares. West leads before dummy is exposed. Subsequent decisions
-/// receive only legal cards, exposed North cards and public tricks.
+/// The opening leader plays before dummy is exposed. Subsequent decisions
+/// receive only legal cards, exposed dummy cards and public tricks.
 struct Defence {
     let seat: Seat
     let legal: [Card]
@@ -8,25 +8,32 @@ struct Defence {
     let trick: [Play]
     let past: [[Play]]
 
+    var declarer: Seat = .south
+    private var dummySeat: Seat { declarer.next.next }
+
     private var partner: Seat { seat.next.next }
     private var played: [Card] { past.flatMap { $0.map(\.card) } }
 
     static func opening(hand: Hand, game: PracticeGame) -> Card? {
+        opening(hand: hand, trump: game.trump)
+    }
+
+    static func opening(hand: Hand, trump: Suit?) -> Card? {
         var best: (card: Card, score: Int)?
-        for suit in Suit.allCases where suit != game.trump {
+        for suit in Suit.allCases where suit != trump {
             let holding = hand.cards.filter { $0.suit == suit }
             guard let top = holding.first, let low = holding.last else { continue }
-            let advice = LeadAdvice(hand: hand, suit: suit, game: game)
+            let advice = LeadAdvice(hand: hand, suit: suit, trump: trump)
             let score: Int
             let card: Card
-            if game == .noTrump {
+            if trump == nil {
                 // Develop length. Prefer a recognised sequence on a tie.
                 let sequence = advice.map { holding.prefix(2).contains($0.card) } ?? false
                 score = holding.count * 10 + (sequence ? 5 : 0) + (advice == nil ? 0 : 1)
                 card = advice?.card ?? (holding.count >= 4 ? holding[3] : low)
             } else {
                 let hasAK = top.rank == .ace && holding.contains(Card(suit, .king))
-                let canRuff = hand.ranks(in: game.trump ?? suit).count >= 2
+                let canRuff = hand.ranks(in: trump ?? suit).count >= 2
                 if hasAK { score = 100 }
                 else if holding.count == 1 && canRuff && top.rank.rawValue < Rank.jack.rawValue { score = 90 }
                 else if advice != nil && holding.count >= 3 { score = 80 + holding.count }
@@ -82,8 +89,8 @@ struct Defence {
         let safe = plain.filter { card in
             guard let trump else { return true }
             let dummyRuffs = !dummy.contains { $0.suit == card.suit } && dummy.contains { $0.suit == trump }
-            let southRuffs = shownVoid(.south, in: card.suit) && !shownVoid(.south, in: trump)
-            return !dummyRuffs && !southRuffs
+            let declarerRuffs = shownVoid(declarer, in: card.suit) && !shownVoid(declarer, in: trump)
+            return !dummyRuffs && !declarerRuffs
         }
         if safe.isEmpty, let trump, let low = legal.filter({ $0.suit == trump }).min(by: cheaper) {
             return low
@@ -122,7 +129,7 @@ struct Defence {
         if !follows {
             if best.seat == partner { return discard() }
             // Do not ruff a loser in front of a visible, higher ruff.
-            if seat.next == .north, !dummy.contains(where: { $0.suit == lead.card.suit }),
+            if seat.next == dummySeat, !dummy.contains(where: { $0.suit == lead.card.suit }),
                let trump, let high = dummy.filter({ $0.suit == trump }).max(by: cheaper) {
                 return winners.first { $0.rank.rawValue > high.rank.rawValue } ?? discard()
             }
@@ -134,7 +141,7 @@ struct Defence {
             // Second hand low. Cover an isolated honour, but wait with
             // touching honours still visible in dummy.
             if lead.card.rank.rawValue >= Rank.jack.rawValue {
-                if lead.seat == .north && dummy.contains(where: {
+                if lead.seat == dummySeat && dummy.contains(where: {
                     $0.suit == lead.card.suit && $0.rank.rawValue == lead.card.rank.rawValue - 1
                 }) { return low }
                 return cheapest
@@ -142,8 +149,8 @@ struct Defence {
             return low
         }
 
-        // Third hand. When North plays last we can see what needs beating.
-        if seat.next == .north {
+        // Third hand. When dummy plays last we can see what needs beating.
+        if seat.next == dummySeat {
             let threat = dummy.filter { $0.suit == lead.card.suit }.max(by: cheaper)
             guard let threat else {
                 if let trump, dummy.contains(where: { $0.suit == trump }) { return low }
@@ -159,9 +166,9 @@ struct Defence {
             }
             if !couldBeat { return low }
         }
-        if seat.next == .south, let trump, shownVoid(.south, in: lead.card.suit),
-           lead.card.suit != trump, !shownVoid(.south, in: trump) { return low }
-        // Force out South's high card, playing the bottom of equal honours.
+        if seat.next == declarer, let trump, shownVoid(declarer, in: lead.card.suit),
+           lead.card.suit != trump, !shownVoid(declarer, in: trump) { return low }
+        // Force out declarer’s high card, playing the bottom of equal honours.
         guard var high = winners.last else { return low }
         let out = played
         for next in winners.dropLast().reversed() {

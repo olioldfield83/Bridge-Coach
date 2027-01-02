@@ -585,8 +585,8 @@ private struct HomeView: View {
                             Image(systemName: "rectangle.grid.2x2")
                                 .font(.title3).frame(width: 32)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Full auctions").font(.headline)
-                                Text("Bid as South or try all four seats").font(.subheadline)
+                                Text("Full auctions and play").font(.headline)
+                                Text("Bid, play the contract and review your score").font(.subheadline)
                             }
                         }
                         .padding(.vertical, 6)
@@ -1593,7 +1593,7 @@ private struct FullAuctionView: View {
                     if call == nil { scroll.scrollTo("auction", anchor: .top); focus = .auction }
                 }
             }
-            .navigationTitle("Full auctions")
+            .navigationTitle("Full auctions and play")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
@@ -1701,6 +1701,16 @@ private struct FullAuctionView: View {
             } else {
                 Text("Passed out. All four players passed, so neither side scores.")
             }
+            if let round = table == nil ? coach.contractPlay : table?.contractPlay {
+                NavigationLink {
+                    ContractPlayView(round: round, guidance: table == nil ? coach.review : [])
+                } label: {
+                    Label(round.defending ? "Defend as South" : "Play the contract", systemImage: "play.fill")
+                }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
+                Text(table == nil ? "Play the same deal. Your guided bidding result is already recorded." :
+                     "Open practice uses the same hands you saw while bidding. No practice result is recorded.")
+                    .font(.footnote)
+            }
             if table == nil {
                 DisclosureGroup("Review South’s calls") {
                     ForEach(coach.review.indices, id: \.self) { index in
@@ -1724,6 +1734,159 @@ private struct FullAuctionView: View {
                 if table != nil { table = FreeAuction.deal() } else { tracker = HandAttempt(); coach = AuctionPractice.deal() }
             }.buttonStyle(.borderedProminent).tint(felt).foregroundStyle(.white)
         }.frame(maxWidth: .infinity)
+    }
+}
+
+private struct ContractPlayView: View {
+    @State private var round: ContractPlay
+    @State private var reviewing = false
+    @State private var planID = UUID()
+    @AccessibilityFocusState private var focused: Bool
+    let guidance: [AuctionPractice.Step]
+
+    init(round: ContractPlay, guidance: [AuctionPractice.Step]) {
+        _round = State(initialValue: round)
+        self.guidance = guidance
+    }
+
+    private var heading: String {
+        let contract = round.contract
+        let bid = AuctionCall.bid(contract.level, contract.trump)
+        let extra = contract.doubling == .undoubled ? "" : (contract.doubling == .doubled ? " doubled" : " redoubled")
+        return "\(bid.spoken)\(extra) by \(contract.declarer.name)"
+    }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(heading).font(.title2.bold()).id("top")
+                    Text("\(round.vulnerability.label) · \(round.contract.lead.name) leads first")
+                    Text(round.defending ? "Defend as South. Take \(round.target) tricks to defeat the contract." :
+                         "Play declarer and dummy. Take \(round.target) tricks to make the contract.")
+                    Text("North–South \(round.taken) · East–West \(round.history.count - round.taken)").bold()
+                    if let seat = round.turn {
+                        Text("Trick \(round.history.count + 1) · Play from \(seat.name)")
+                            .font(.headline).accessibilityFocused($focused)
+                    } else {
+                        Text("\(round.history.last?.winner.name ?? "") won trick \(round.history.count)")
+                            .font(.headline).accessibilityFocused($focused)
+                    }
+                    if !round.current.isEmpty { TrickStrip(plays: round.current) }
+                    if let score = round.score {
+                        scorePanel(score)
+                        Button("Review auction and play") { reviewing = true }.buttonStyle(.borderedProminent)
+                        Button("Replay this contract") {
+                            planID = UUID()
+                            round.replay()
+                        }.buttonStyle(.bordered)
+                        Text("Go back to the auction to bid again or deal another hand. Play and replay do not add a second practice result.")
+                            .font(.footnote)
+                    } else if round.paused {
+                        Button("Next trick") { round.nextTrick() }.buttonStyle(.borderedProminent)
+                    } else {
+                        activeHands
+                    }
+                    DisclosureGroup("Auction") { calls }
+                }.padding().frame(maxWidth: 620)
+            }.background(Color(uiColor: .systemGroupedBackground))
+                .onChange(of: round.current) { _, _ in
+                    scroll.scrollTo("top", anchor: .top)
+                    focused = true
+                }
+        }
+        .navigationTitle("Play the contract").navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $reviewing) { review }
+    }
+
+    @ViewBuilder private var activeHands: some View {
+        if let plan = round.plan, let lead = round.current.first {
+            DisclosureGroup("Plan the play") {
+                OpeningPlanView(lead: lead.card.suit, plan: plan).id(planID)
+            }
+        }
+        if round.defending {
+            if let cards = round.visible(round.dummy) {
+                HoldingView(title: "\(round.dummy.name) · Dummy", holding: Suit.allCases.map { suit in
+                    cards.filter { $0.suit == suit }.map { $0.rank.symbol }.joined()
+                })
+            } else { Text("Choose the opening lead to reveal dummy.") }
+        } else { hand(.north) }
+        hand(.south)
+    }
+
+    @ViewBuilder private func hand(_ seat: Seat) -> some View {
+        if let cards = round.visible(seat) {
+            let role = seat == round.dummy ? "Dummy" : (round.defending ? "Your hand" : "Declarer")
+            Text("\(seat.name) · \(role)").font(.headline)
+            CardChoices(cards: cards, legal: round.turn == seat ? round.legal : []) { round.choose($0) }
+        }
+    }
+
+    private func scorePanel(_ score: DuplicateScore) -> some View {
+        let won = round.defending ? 13 - round.taken : round.taken
+        let margin = won - round.contract.target
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(margin < 0 ? "Down \(-margin)" : (margin == 0 ? "Made exactly" : "Made +\(margin)"))
+                .font(.title2.bold())
+            Text("North–South \(score.northSouth) · East–West \(score.eastWest)").bold()
+            DisclosureGroup("Declarer’s duplicate score") {
+                if score.penalty > 0 {
+                    Text("Undertrick penalty · −\(score.penalty)")
+                } else {
+                    Text("Contract points · \(score.contractPoints)")
+                    Text("Part-score or game bonus · \(score.partScoreOrGameBonus)")
+                    if score.slamBonus > 0 { Text("Slam bonus · \(score.slamBonus)") }
+                    if score.doublingBonus > 0 { Text("Doubling bonus · \(score.doublingBonus)") }
+                    Text("Overtricks · \(score.overtrickPoints)")
+                }
+            }
+        }
+    }
+
+    private var calls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(round.auction.dealer.name) deals · \(round.vulnerability.label)")
+            ForEach(round.auction.history.indices, id: \.self) { index in
+                let entry = round.auction.history[index]
+                HStack {
+                    Text(entry.seat.name)
+                    Text(entry.call.title).bold()
+                        .foregroundStyle(entry.call.title.contains("♥") || entry.call.title.contains("♦") ? ruby : Color.primary)
+                }.accessibilityElement(children: .ignore).accessibilityLabel("\(entry.seat.name) · \(entry.call.spoken)")
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var review: some View {
+        NavigationStack {
+            List {
+                Section("Auction") {
+                    Text(heading).font(.headline)
+                    calls
+                    if !guidance.isEmpty {
+                        DisclosureGroup("South’s guided calls") {
+                            ForEach(guidance.indices, id: \.self) { index in
+                                Text(guidance[index].call.spoken).bold()
+                                Text(guidance[index].reason)
+                            }
+                        }
+                    }
+                    if let score = round.score { scorePanel(score) }
+                }
+                if let report = round.analysis {
+                    AnalysisSummary(report: report)
+                    ForEach(report.rounds) { item in
+                        Section("Trick \(item.id) · \(item.trick.winner.name) won") {
+                            TrickStrip(plays: item.trick.plays)
+                            RoundDetails(report: report, number: item.id)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Auction and play").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { reviewing = false } }
+        }
     }
 }
 
@@ -2174,7 +2337,7 @@ private struct AnalysisSummary: View {
 
     var body: some View {
         Section("How the hand unfolded") {
-            Text(report.made ? "South made the contract" : "East–West defeated the contract").font(.headline)
+            Text(report.made ? "\(report.game.declarer.name) made the contract" : "The defenders defeated the contract").font(.headline)
             Text("Your side took \(report.taken) tricks against a target of \(report.target).")
             Text("Trick \(report.settledAt) secured the result. Later tricks can still affect the score.")
             if let plan = report.openingCount {
@@ -2185,10 +2348,12 @@ private struct AnalysisSummary: View {
                 }
             }
             if let trump = report.game.trump {
-                let west = report.cards(.west, before: 1).filter { $0.suit == trump }.count
-                let east = report.cards(.east, before: 1).filter { $0.suit == trump }.count
+                let leader = report.game.lead
+                let partner = leader.next.next
+                let first = report.cards(leader, before: 1).filter { $0.suit == trump }.count
+                let second = report.cards(partner, before: 1).filter { $0.suit == trump }.count
                 let ruffs = report.rounds.filter { $0.ruffed }.count
-                Text("Starting trumps · West \(west), East \(east). Tricks won by ruffing across both sides · \(ruffs).")
+                Text("Starting trumps · \(leader.name) \(first), \(partner.name) \(second). Tricks won by ruffing across both sides · \(ruffs).")
             }
             DisclosureGroup("Winners by suit") {
                 ForEach(Suit.allCases, id: \.self) { suit in
